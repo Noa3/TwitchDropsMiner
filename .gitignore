@@ -17,7 +17,6 @@ log.txt
 /dump.dat
 /lock.file
 settings.json
-/lang/English.json
 # AppImage
 /AppDir
 /appimage-builder
@@ -26,3 +25,4 @@ settings.json
 /*.AppImage.zsync
 .DS_Store
 *.app
+/target
