@@ -1,7 +1,11 @@
 [package]
 name = "twitch-drops-miner"
-version = "0.1.0"
+version = "1.0.0-beta.1"
 edition = "2024"
+description = "Mines Twitch drops without streaming any video"
+license = "MIT"
+repository = "https://github.com/Noa3/TwitchDropsMiner"
+default-run = "twitch-drops-miner"
 
 [dependencies]
 anyhow = "1.0.105"
@@ -32,6 +36,9 @@ tray-icon = { version = "0.29.0", default-features = false, features = ["ksni"] 
 [dev-dependencies]
 axum = { version = "0.8.9", features = ["ws"] }
 iced_test = "0.14"
+
+[build-dependencies]
+winresource = "0.1.34"
 
 [profile.release]
 lto = "fat"

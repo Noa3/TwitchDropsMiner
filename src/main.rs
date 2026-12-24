@@ -65,7 +65,11 @@ fn main() -> ExitCode {
     let _lock = match platform::lock(&dir) {
         Ok(Some(lock)) => lock,
         Ok(None) => {
-            eprintln!("The application is running already");
+            i18n::set_language(&storage::Settings::load(&dir).language);
+            let message = i18n::t("error/already_running");
+            eprintln!("{message}");
+            // most people don't start it from a console
+            platform::notify("Twitch Drops Miner", &message).join().ok();
             return ExitCode::from(3);
         }
         Err(error) => {

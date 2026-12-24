@@ -1,0 +1,131 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the oldest available system, for compatibility with as many distributions as possible
+          - { name: linux-x64, runner: ubuntu-22.04, file: TwitchDropsMiner-linux-x64 }
+          - { name: linux-arm64, runner: ubuntu-22.04-arm, file: TwitchDropsMiner-linux-arm64 }
+          - { name: windows-x64, runner: windows-latest, file: TwitchDropsMiner-windows-x64.exe }
+          - { name: macos, runner: macos-latest, file: TwitchDropsMiner-macos.dmg }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Prepare
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+          mkdir -p out smoke/data
+      - name: Check
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --locked
+      - name: Build
+        if: runner.os != 'macOS'
+        run: |
+          cargo build --locked --release
+          cp target/release/twitch-drops-miner${{ runner.os == 'Windows' && '.exe' || '' }} "out/${{ matrix.file }}"
+      - name: Build
+        if: runner.os == 'macOS'
+        run: |
+          targets=(aarch64-apple-darwin x86_64-apple-darwin)
+          rustup target add "${targets[@]}"
+          for target in "${targets[@]}"; do cargo build --locked --release --target "$target"; done
+          lipo -create -output miner target/{aarch64,x86_64}-apple-darwin/release/twitch-drops-miner
+          packaging/macos.sh miner "out/${{ matrix.file }}"
+      - name: Start (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -qq --no-install-recommends xvfb imagemagick > /dev/null
+          xvfb-run -s "-screen 0 1280x860x24" bash -c '
+            "out/${{ matrix.file }}" --data-dir smoke/data & sleep 12
+            import -window root smoke/screen.png
+            kill %1'
+          grep "Please log in" smoke/data/log.txt
+      - name: Start (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Start-Process "out/${{ matrix.file }}" "--data-dir smoke/data" -PassThru
+          Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+          $image.Save("$PWD/smoke/screen.png")
+          if ($app.HasExited) { throw "The application stopped with $($app.ExitCode)" }
+          Stop-Process $app
+          if (!(Select-String "Please log in" smoke/data/log.txt)) { throw "The miner did not start" }
+      - name: Start (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -quiet -mountpoint smoke/image "out/${{ matrix.file }}"
+          codesign --verify --strict "smoke/image/Twitch Drops Miner.app"
+          lipo -archs "smoke/image/Twitch Drops Miner.app/Contents/MacOS/TwitchDropsMiner"
+          open "smoke/image/Twitch Drops Miner.app" --args --data-dir "$PWD/smoke/data"
+          sleep 15
+          screencapture -x smoke/screen.png || true
+          pkill TwitchDropsMiner
+          grep "Please log in" smoke/data/log.txt
+          hdiutil detach -quiet -force smoke/image
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: start-${{ matrix.name }}
+          path: |
+            smoke/screen.png
+            smoke/data/log.txt
+          retention-days: 7
+
+  release:
+    name: Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          pattern: "{linux,windows,macos}*"
+          merge-multiple: true
+      - name: Publish
+        run: |
+          grep -qx "version = \"${TAG#v}\"" Cargo.toml
+          (cd files && sha256sum -- * | tee SHA256SUMS.txt)
+          options=(--verify-tag --title "Twitch Drops Miner ${TAG#v}" --notes-file .github/release-notes.md)
+          if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$TAG" "${options[@]}" files/*

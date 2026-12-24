@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twitch Drops Miner</title>
+<meta name="description" content="Earns timed Twitch drops for you, without streaming any video. A single file for Windows, macOS and Linux.">
+<meta property="og:title" content="Twitch Drops Miner">
+<meta property="og:description" content="Earns timed Twitch drops for you, without streaming any video.">
+<meta property="og:image" content="https://noa3.github.io/TwitchDropsMiner/images/dashboard.png">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="images/icon.png">
+<style>
+@font-face { font-family: Inter; src: url(inter.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Inter; src: url(inter-semibold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+:root {
+  --page: #0f0f14; --surface: #1a1a22; --line: #2b2b37; --text: #ededf2; --muted: #a3a3b2;
+  --accent: #8b45f7; --accent-hover: #7a34e6; --link: #b794ff;
+}
+@media (prefers-color-scheme: light) {
+  :root { --page: #f4f4f8; --surface: #fff; --line: #dcdce6; --text: #1a1a22; --muted: #5c5c6b;
+          --accent: #772ce8; --accent-hover: #6420cc; --link: #6a22d6; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 400 17px/1.6 Inter, system-ui, sans-serif; }
+main, footer { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+h1, h2, strong, .get { font-weight: 600; }
+h1 { font-size: clamp(2.1rem, 5.4vw, 3.4rem); line-height: 1.1; letter-spacing: -.025em; margin: 20px 0 16px; max-width: 15em; text-wrap: balance; }
+h2 { font-size: 1.5rem; letter-spacing: -.015em; line-height: 1.25; margin: 0 0 14px; }
+p { margin: 0 0 14px; max-width: 62ch; text-wrap: pretty; }
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 4px; }
+code { font: .88em ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+header { padding: 56px 0 36px; }
+header img { display: block; }
+.lead { font-size: 1.18rem; color: var(--muted); }
+.shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+section { padding: 60px 0 0; }
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 44px; align-items: start; }
+.files { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.files li { display: grid; grid-template-columns: 11rem 1fr auto; gap: 6px 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.files small { display: block; color: var(--muted); font-size: .88rem; }
+.files p { margin: 0; color: var(--muted); font-size: .96rem; }
+.get { display: inline-block; min-width: 8.5rem; padding: 11px 18px; text-align: center; border-radius: 8px; border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: .96rem; }
+.get:hover { background: var(--surface); }
+.yours .get { background: var(--accent); border-color: transparent; color: #fff; }
+.yours .get:hover { background: var(--accent-hover); }
+.meta { margin-top: 14px; color: var(--muted); font-size: .92rem; }
+ol { margin: 0; padding-left: 1.3em; max-width: 62ch; }
+ol li { padding-left: .3em; margin-bottom: 10px; }
+dl { margin: 0; max-width: 70ch; }
+dt { font-weight: 600; margin-bottom: 4px; }
+dd { margin: 0 0 22px; color: var(--muted); }
+footer { margin-top: 72px; padding-top: 24px; padding-bottom: 48px; color: var(--muted); font-size: .92rem; }
+footer p { max-width: 75ch; }
+@media (max-width: 760px) {
+  header { padding-top: 36px; }
+  .split { grid-template-columns: 1fr; gap: 24px; }
+  .files li { grid-template-columns: 1fr auto; }
+  .files p { grid-column: 1 / -1; grid-row: 2; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="images/icon.png" width="56" height="56" alt="">
+    <h1>Earn Twitch drops without watching</h1>
+    <p class="lead">Twitch Drops Miner collects the drops of your games in the background. It doesn't stream any video, so it hardly uses your connection or your computer.</p>
+  </header>
+
+  <picture>
+    <source srcset="images/dashboard-light.png" media="(prefers-color-scheme: light)">
+    <img class="shot" src="images/dashboard.png" width="2240" height="1520" alt="The main page: 65% progress of the current drop, the channels that can be watched, and a log. The games and channels are made up.">
+  </picture>
+
+  <section id="download">
+    <h2>Download</h2>
+    <ul class="files">
+      <li data-system="windows">
+        <div>Windows<small>10 or newer</small></div>
+        <p>If Windows warns about an unknown publisher, choose <em>More info</em> and <em>Run anyway</em>.</p>
+        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.1/TwitchDropsMiner-windows-x64.exe">Get .exe</a>
+      </li>
+      <li data-system="mac">
+        <div>macOS<small>11 or newer, Apple and Intel</small></div>
+        <p>If macOS refuses to open it, go to <em>Privacy &amp; Security</em> in the system settings and choose <em>Open Anyway</em>.</p>
+        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.1/TwitchDropsMiner-macos.dmg">Get .dmg</a>
+      </li>
+      <li data-system="linux">
+        <div>Linux<small>x86-64, glibc 2.35</small></div>
+        <p>Make it executable first: <code>chmod +x TwitchDropsMiner-linux-x64</code></p>
+        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.1/TwitchDropsMiner-linux-x64">Get x86-64</a>
+      </li>
+      <li data-system="arm">
+        <div>Linux<small>ARM64, glibc 2.35</small></div>
+        <p>Make it executable first: <code>chmod +x TwitchDropsMiner-linux-arm64</code></p>
+        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.1/TwitchDropsMiner-linux-arm64">Get ARM64</a>
+      </li>
+    </ul>
+    <p class="meta"><span id="version">Version 1.0.0-beta.1</span>. One file, nothing to install. This is a beta: please <a href="https://github.com/Noa3/TwitchDropsMiner/issues">report</a> what goes wrong. <a href="https://github.com/Noa3/TwitchDropsMiner/releases">All releases and checksums</a></p>
+  </section>
+
+  <section class="split">
+    <div>
+      <h2>Tell it which games you like</h2>
+      <ol>
+        <li>Log in on twitch.tv. The application never sees your password.</li>
+        <li>Link your Twitch account to your games on the <a href="https://www.twitch.tv/drops/campaigns">campaigns page</a>.</li>
+        <li>Put the games in order. The one at the top comes first.</li>
+      </ol>
+      <p>It finds a channel, switches when the stream ends, claims finished drops and starts again when there's a new campaign.</p>
+    </div>
+    <picture>
+      <source srcset="images/settings-light.png" media="(prefers-color-scheme: light)">
+      <img class="shot" src="images/settings.png" width="2240" height="1520" loading="lazy" alt="The settings, with a sorted list of games and a list of excluded games.">
+    </picture>
+  </section>
+
+  <section class="split">
+    <div>
+      <h2>See what's coming</h2>
+      <p>All campaigns are in one place, including their rewards, your progress and the channels that count. Campaigns that can't be finished in time are left for last.</p>
+    </div>
+    <picture>
+      <source srcset="images/inventory-light.png" media="(prefers-color-scheme: light)">
+      <img class="shot" src="images/inventory.png" width="2240" height="1520" loading="lazy" alt="The inventory, listing campaigns with the progress of each drop.">
+    </picture>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <dl>
+      <dt>Can I watch streams in the meantime?</dt>
+      <dd>Not with the same account. Twitch only counts one stream at a time, which stops the progress of the drops.</dd>
+      <dt>I used the Python version by DevilXD. Do I have to start over?</dt>
+      <dd>No. Put the new file into the folder of the old version, and it takes over your settings and your login. On macOS, <a href="https://github.com/Noa3/TwitchDropsMiner#coming-from-the-python-version">copy two files</a> instead.</dd>
+      <dt>Where is my login stored?</dt>
+      <dd>Only on your computer, in a file called <code>session.json</code>. Never share it. <em>Help → Log out</em> makes it worthless.</dd>
+      <dt>Is it safe for my account?</dt>
+      <dd>There's no guarantee. This project isn't affiliated with Twitch, so use it at your own risk.</dd>
+    </dl>
+  </section>
+</main>
+<footer>
+  <p><a href="https://github.com/Noa3/TwitchDropsMiner">Source code</a>, available under the MIT License. An independent continuation of <a href="https://github.com/DevilXD/TwitchDropsMiner">Twitch Drops Miner by DevilXD</a> and its contributors.</p>
+</footer>
+<script>
+const agent = navigator.userAgent;
+const system = /Android|iPhone|iPad/.test(agent) ? "" : /Windows/.test(agent) ? "windows"
+  : /Mac/.test(agent) ? "mac" : /aarch64|arm64/.test(agent) ? "arm" : /Linux|X11/.test(agent) ? "linux" : "";
+const list = document.querySelector(".files");
+const own = list.querySelector(`[data-system="${system}"]`);
+if (own) { own.classList.add("yours"); list.prepend(own); }
+// the links above work without this, but point to the release this page was written for
+fetch("https://api.github.com/repos/Noa3/TwitchDropsMiner/releases?per_page=1").then(r => r.json()).then(([release]) => {
+  const files = new Map(release.assets.map(file => [file.name, file.browser_download_url]));
+  for (const link of list.querySelectorAll(".get")) {
+    link.href = files.get(link.href.split("/").pop()) ?? link.href;
+  }
+  document.querySelector("#version").textContent = `Version ${release.tag_name.replace(/^v/, "")}`;
+}).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,28 +1,10 @@
-# Cache files
-__pycache__
-.mypy_cache
-# Build and dist files
-/build
-/dist
-/*.exe
-/*.zip
-/*.tmp
-/Twitch Drops Miner
-# Dev files
-*.new
-/env
-/cache
-/*.jar
-log.txt
-/dump.dat
-/lock.file
-settings.json
-# AppImage
-/AppDir
-/appimage-builder
-/appimage-build
-/*.AppImage
-/*.AppImage.zsync
-.DS_Store
-*.app
 /target
+/env
+# files of the application, when it's used as a portable version
+/cache
+/cookies.jar
+/lock.file
+/log*.txt
+/session.json
+/settings.json
+*.new

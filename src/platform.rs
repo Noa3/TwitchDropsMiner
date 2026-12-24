@@ -3,6 +3,7 @@
 use std::fs::{File, TryLockError};
 use std::path::Path;
 use std::sync::Arc;
+use std::thread::JoinHandle;
 
 use tokio::sync::mpsc::UnboundedSender;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
@@ -24,7 +25,7 @@ pub fn lock(dir: &Path) -> std::io::Result<Option<File>> {
     }
 }
 
-pub fn notify(title: &str, text: &str) {
+pub fn notify(title: &str, text: &str) -> JoinHandle<()> {
     let mut notification = notify_rust::Notification::new();
     notification.appname("Twitch Drops Miner").summary(title).body(text);
     #[cfg(target_os = "linux")]
@@ -34,7 +35,7 @@ pub fn notify(title: &str, text: &str) {
         if let Err(error) = notification.show() {
             log::warn!("Failed to show a notification: {error}");
         }
-    });
+    })
 }
 
 fn auto_launch(tray: bool) -> Option<auto_launch::AutoLaunch> {
