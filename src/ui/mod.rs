@@ -174,6 +174,7 @@ pub fn run(dir: PathBuf, settings: Settings, start_in_tray: bool) -> iced::Resul
         events: Events(events_sender),
         commands: commands_receiver,
     };
+    platform::update_autostart(settings.autostart_tray);
     let mut app = App::new(dir, settings, commands);
     app.tray_actions = Some(tray_sender);
     let tasks = Task::batch([

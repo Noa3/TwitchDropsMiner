@@ -47,6 +47,7 @@ fn auto_launch(tray: bool) -> Option<auto_launch::AutoLaunch> {
         .set_app_name(APP_NAME)
         .set_app_path(&path)
         .set_args(arguments)
+        .set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser)
         .build()
         .inspect_err(|error| log::error!("Autostart isn't available: {error}"))
         .ok()
@@ -54,6 +55,14 @@ fn auto_launch(tray: bool) -> Option<auto_launch::AutoLaunch> {
 
 pub fn is_autostart_enabled() -> bool {
     auto_launch(false).is_some_and(|launch| launch.is_enabled().unwrap_or(false))
+}
+
+/// Points the autostart to this executable. It could have been moved in the meantime,
+/// or the entry was created by the Python version.
+pub fn update_autostart(tray: bool) {
+    if !cfg!(debug_assertions) && is_autostart_enabled() {
+        set_autostart(true, tray);
+    }
 }
 
 pub fn set_autostart(enabled: bool, tray: bool) {

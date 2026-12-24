@@ -13,6 +13,7 @@ This is the first release of the continuation of Twitch Drops Miner by DevilXD. 
 - A long list of campaigns crashed the application on Linux (`BadAlloc`, DevilXD/TwitchDropsMiner#1237, DevilXD/TwitchDropsMiner#1241).
 - Login didn't work if no supported browser was found. Any browser can be used now (DevilXD/TwitchDropsMiner#1221).
 - Damaged settings prevented the start. Everything that's still readable is kept now (DevilXD/TwitchDropsMiner#1042).
+- Autostart stopped working after moving the application to a different folder. The entry is updated at the next start now.
 - Campaigns that can't be finished in time took precedence over others that can.
 
 ## Install
