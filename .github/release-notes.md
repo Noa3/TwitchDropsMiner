@@ -31,7 +31,7 @@ Windows and macOS show a warning at the first start, because the files aren't si
 ## What was checked
 
 - Minimizing, hiding, opening and starting twice in a KDE session, on Wayland and on X11. While hidden, it kept mining and claimed a drop from an imitation of Twitch.
-- Hiding the window and opening it again on Windows.
+- Minimizing, hiding and opening the window again on Windows, by starting the application a second time.
 - Automated tests on Windows, macOS and Linux, and one start of every file on its system.
 
 ## What this release doesn't claim

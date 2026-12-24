@@ -74,18 +74,35 @@ jobs:
           '{"close_to_tray": true}' | Set-Content smoke/data/settings.json
           $app = Start-Miner
           Start-Sleep 15
-          # closing hides the window, and a second start opens it again
-          $app.Refresh()
-          if (!$app.CloseMainWindow()) { throw "There is no window" }
+          Add-Type -Namespace Native -Name Window -MemberDefinition '
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+            public static extern IntPtr FindWindow(IntPtr type, string title);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
+            [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
+            [DllImport("user32.dll")]
+            public static extern bool PostMessage(IntPtr window, uint message, IntPtr a, IntPtr b);'
+          # the process has other, invisible windows as well
+          function Find-Window { [Native.Window]::FindWindow(0, "Twitch Drops Miner") }
+          function Start-Again {
+            $second = Start-Miner
+            if (!$second.WaitForExit(15000) -or $second.ExitCode) { throw "The second start failed" }
+            Start-Sleep 5
+          }
+          $window = Find-Window
+          if ($window -eq 0) { throw "There is no window" }
+          [void][Native.Window]::ShowWindow($window, 6)
+          Start-Sleep 3
+          if (![Native.Window]::IsIconic($window)) { throw "The window was not minimized" }
+          Start-Again
+          if ([Native.Window]::IsIconic((Find-Window))) { throw "The window was not restored" }
+          # closing it only hides it, because of the setting above
+          [void][Native.Window]::PostMessage((Find-Window), 0x10, 0, 0)
           Start-Sleep 5
-          $app.Refresh()
+          if ((Find-Window) -ne 0) { throw "The window was not hidden" }
           if ($app.HasExited) { throw "The application stopped with $($app.ExitCode)" }
-          if ($app.MainWindowHandle -ne 0) { throw "The window was not hidden" }
-          $second = Start-Miner
-          if (!$second.WaitForExit(15000) -or $second.ExitCode -ne 0) { throw "The second start failed" }
-          Start-Sleep 5
-          $app.Refresh()
-          if ($app.MainWindowHandle -eq 0) { throw "The window was not opened again" }
+          Start-Again
+          if ((Find-Window) -eq 0) { throw "The window was not opened again" }
+          echo "The window was minimized, restored, hidden and opened again"
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $image = New-Object System.Drawing.Bitmap $size.Width, $size.Height
