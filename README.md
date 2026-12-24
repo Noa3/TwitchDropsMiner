@@ -26,7 +26,7 @@ This is an independent continuation of [Twitch Drops Miner by DevilXD](https://g
 | Linux, x86-64 | `TwitchDropsMiner-linux-x64` | Make it executable: `chmod +x TwitchDropsMiner-linux-x64` |
 | Linux, ARM64 | `TwitchDropsMiner-linux-arm64` | Make it executable: `chmod +x TwitchDropsMiner-linux-arm64` |
 
-The warnings appear because the files aren't signed with a paid certificate. You can compare a download with `SHA256SUMS.txt`, or [build it yourself](#build). On Linux, glibc 2.35 or newer is required (Ubuntu 22.04, Debian 12, Fedora 36).
+The warnings appear because the files aren't signed with a paid certificate. You can compare a download with `SHA256SUMS.txt`, or [build it yourself](#build). On Linux, glibc 2.35 or newer is required (Ubuntu 22.04, Debian 12, Fedora 36). With X11 instead of Wayland, it also needs `libxkbcommon-x11`, which most desktops already include.
 
 ## Use
 

@@ -55,11 +55,11 @@ jobs:
           rustup target add "${targets[@]}"
           for target in "${targets[@]}"; do cargo build --locked --release --target "$target"; done
           lipo -create -output miner target/{aarch64,x86_64}-apple-darwin/release/twitch-drops-miner
-          packaging/macos.sh miner "out/${{ matrix.file }}"
+          bash packaging/macos.sh miner "out/${{ matrix.file }}"
       - name: Start (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -qq --no-install-recommends xvfb imagemagick > /dev/null
+          sudo apt-get install -qq --no-install-recommends xvfb imagemagick libxkbcommon-x11-0 > /dev/null
           xvfb-run -s "-screen 0 1280x860x24" bash -c '
             "out/${{ matrix.file }}" --data-dir smoke/data & sleep 12
             import -window root smoke/screen.png

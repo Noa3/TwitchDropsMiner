@@ -170,7 +170,7 @@ fn channel_row<'a>(app: &'a App, channel: &'a ChannelRow) -> Element<'a, Message
     let viewers = channel.viewers.map(format_count).unwrap_or_default();
     let content = row![
         hint(dot, label_of(&format!("gui/channels/{state}"))),
-        container(name).width(FillPortion(4)).clip(true),
+        container(name).width(FillPortion(3)).clip(true),
         line(label(game, 13, Tone::Muted)).width(FillPortion(4)),
         label(viewers, 13, Tone::Muted).width(52).align_x(iced::Right),
     ];
