@@ -135,9 +135,12 @@ pub fn scroll<'a>(content: impl Into<Element<'a, Message>>) -> scrollable::Scrol
         .height(Fill)
 }
 
+/// The scrollable area of the current page.
+pub const PAGE: &str = "page";
+
 /// A page that scrolls as a whole.
 pub fn scroll_page<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
-    scroll(container(content).padding(24).max_width(1200)).into()
+    scroll(container(content).padding(24).max_width(1200)).id(PAGE).into()
 }
 
 pub fn empty<'a>(symbol: Icon, heading: String, details: String) -> Container<'a, Message> {

@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use chrono::{Local, Utc};
 use iced::alignment::Vertical;
-use iced::widget::{button, column, container, image, row, space, text};
+use iced::widget::{button, column, container, image, operation, row, scrollable, space, text};
 use iced::{Element, Fill, Padding, Point, Size, Subscription, Task, window};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
@@ -47,27 +47,39 @@ pub enum Page {
     Help,
 }
 
-/// Kinds of campaigns that are hidden by default.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Groups of campaigns, of which one is shown at a time. A campaign can be in several of them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Filter {
+    /// Everything that's going to be mined, or could be after linking the account.
+    Mine,
     NotLinked,
     Upcoming,
-    Expired,
-    Excluded,
     Finished,
+    Excluded,
+    Expired,
+    All,
 }
 
 impl Filter {
-    const ALL: [Self; 5] =
-        [Self::NotLinked, Self::Upcoming, Self::Expired, Self::Excluded, Self::Finished];
+    const ALL: [Self; 7] = [
+        Self::Mine,
+        Self::NotLinked,
+        Self::Upcoming,
+        Self::Finished,
+        Self::Excluded,
+        Self::Expired,
+        Self::All,
+    ];
 
     fn key(self) -> &'static str {
         match self {
+            Self::Mine => "gui/inventory/filter/mine",
             Self::NotLinked => "gui/inventory/filter/not_linked",
             Self::Upcoming => "gui/inventory/filter/upcoming",
-            Self::Expired => "gui/inventory/filter/expired",
-            Self::Excluded => "gui/inventory/filter/excluded",
             Self::Finished => "gui/inventory/filter/finished",
+            Self::Excluded => "gui/inventory/filter/excluded",
+            Self::Expired => "gui/inventory/filter/expired",
+            Self::All => "gui/inventory/filter/all",
         }
     }
 }
@@ -172,7 +184,7 @@ pub struct App {
     address: String,
     proxy: String,
     search: String,
-    filters: HashSet<Filter>,
+    filter: Filter,
     shown_campaigns: usize,
     game_inputs: [String; 2],
 }
@@ -258,10 +270,6 @@ fn stream<T: Send + 'static>(
 
 impl App {
     fn new(dir: PathBuf, settings: Settings, commands: UnboundedSender<Command>) -> Self {
-        let mut filters = HashSet::from([Filter::Upcoming]);
-        if settings.priority_mode.is_list_only() {
-            filters.insert(Filter::NotLinked);
-        }
         Self {
             loader: Images::new(&dir, &settings.proxy),
             proxy: settings.proxy.clone(),
@@ -289,7 +297,7 @@ impl App {
             requested_images: HashSet::new(),
             address: String::new(),
             search: String::new(),
-            filters,
+            filter: Filter::Mine,
             shown_campaigns: drops::PAGE_SIZE,
             game_inputs: Default::default(),
         }
@@ -328,30 +336,40 @@ impl App {
         (minutes * 60 - passed).max(0)
     }
 
-    /// The game is going to be mined, even though Twitch says that the account isn't linked.
-    fn is_forced(&self, campaign: &Campaign) -> bool {
-        self.settings.mine_unlinked && self.settings.priority.contains(&campaign.game.name)
+    fn matches_search(&self, campaign: &Campaign) -> bool {
+        let search = self.search.trim().to_lowercase();
+        if search.is_empty() {
+            // nothing can be earned by watching, only with a subscription
+            return campaign.required_minutes() > 0;
+        }
+        [&campaign.game.name, &campaign.name].iter().any(|n| n.to_lowercase().contains(&search))
     }
 
-    fn is_visible(&self, campaign: &Campaign) -> bool {
+    fn matches_filter(&self, campaign: &Campaign, filter: Filter) -> bool {
         let now = Utc::now();
-        let shows = |filter: Filter| self.filters.contains(&filter);
         let game = &campaign.game.name;
-        let search = self.search.trim().to_lowercase();
-        let matches = |name: &str| name.to_lowercase().contains(&search);
-        if !search.is_empty() {
-            // somebody who's looking for a campaign, wants to find it no matter what
-            return matches(game) || matches(&campaign.name);
+        let (priority, exclude) = (&self.settings.priority, &self.settings.exclude);
+        let is_listed = !self.settings.priority_mode.is_list_only()
+            || priority.is_empty()
+            || priority.contains(game);
+        let is_open = !campaign.expired(now) && !campaign.finished();
+        match filter {
+            Filter::Mine => {
+                let is_wanted = campaign.linked || priority.contains(game);
+                is_open && is_wanted && is_listed && !exclude.contains(game)
+            }
+            Filter::NotLinked => is_open && !campaign.linked,
+            Filter::Upcoming => campaign.upcoming(now),
+            Filter::Finished => campaign.finished(),
+            Filter::Excluded => exclude.contains(game) || campaign.linked && !is_listed,
+            Filter::Expired => campaign.expired(now),
+            Filter::All => true,
         }
-        let listed = !self.settings.priority_mode.is_list_only()
-            || self.settings.priority.is_empty()
-            || self.settings.priority.contains(game);
-        campaign.required_minutes() > 0
-            && (campaign.linked || self.is_forced(campaign) || shows(Filter::NotLinked))
-            && (!campaign.upcoming(now) || shows(Filter::Upcoming))
-            && (!campaign.expired(now) || shows(Filter::Expired))
-            && (!campaign.finished() || shows(Filter::Finished))
-            && (listed && !self.settings.exclude.contains(game) || shows(Filter::Excluded))
+    }
+
+    fn visible_campaigns(&self) -> impl Iterator<Item = &Campaign> {
+        let campaigns = self.campaigns.iter().filter(|c| self.matches_search(c));
+        campaigns.filter(|c| self.matches_filter(c, self.filter))
     }
 
     fn game_input(&self, list: List) -> &str {
@@ -442,8 +460,7 @@ impl App {
             Message::TrayMissing => {}
             Message::Page(page) => {
                 self.page = page;
-                self.shown_campaigns = drops::PAGE_SIZE;
-                return self.load_images();
+                return self.show_from_top();
             }
             Message::Open(url) => {
                 if let Err(error) = open::that_detached(&url) {
@@ -460,15 +477,18 @@ impl App {
                 self.send(Command::LoginAddress(address));
             }
             Message::Search(search) => {
+                if self.search.is_empty() {
+                    // somebody who's looking for a campaign wants to find it no matter where
+                    self.filter = Filter::All;
+                } else if search.is_empty() {
+                    self.filter = Filter::Mine;
+                }
                 self.search = search;
-                self.shown_campaigns = drops::PAGE_SIZE;
-                return self.load_images();
+                return self.show_from_top();
             }
             Message::Filter(filter) => {
-                if !self.filters.remove(&filter) {
-                    self.filters.insert(filter);
-                }
-                return self.load_images();
+                self.filter = filter;
+                return self.show_from_top();
             }
             Message::ShowMore => {
                 self.shown_campaigns += drops::PAGE_SIZE;
@@ -673,6 +693,13 @@ impl App {
         }
     }
 
+    /// Without this, a page would keep the position of what was there before.
+    fn show_from_top(&mut self) -> Task<Message> {
+        self.shown_campaigns = drops::PAGE_SIZE;
+        let top = scrollable::RelativeOffset::START;
+        Task::batch([operation::snap_to(widgets::PAGE, top), self.load_images()])
+    }
+
     /// Requests all images that are visible right now.
     fn load_images(&mut self) -> Task<Message> {
         let mut wanted: Vec<(String, (u32, u32))> = Vec::new();
@@ -685,8 +712,7 @@ impl App {
             add(campaign);
         }
         if self.page == Page::Drops && self.window.is_some() {
-            let visible = self.campaigns.iter().filter(|c| self.is_visible(c));
-            visible.take(self.shown_campaigns).for_each(add);
+            self.visible_campaigns().take(self.shown_campaigns).for_each(add);
         }
         wanted.retain(|(url, _)| !url.is_empty() && self.requested_images.insert(url.clone()));
         Task::batch(wanted.into_iter().map(|(url, size)| {

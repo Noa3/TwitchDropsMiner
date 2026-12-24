@@ -131,7 +131,9 @@
                 "expired": "Expired",
                 "excluded": "Excluded",
                 "finished": "Finished",
-                "refresh": "Refresh"
+                "refresh": "Refresh",
+                "mine": "My games",
+                "all": "All"
             },
             "status": {
                 "linked": "Linked ✔",
@@ -150,7 +152,7 @@
             "percent_progress": "{percent} of {minutes} minutes",
             "minutes_progress": "{minutes} minutes",
             "search": "Search for a game or campaign",
-            "empty": "No campaigns match the current filters.",
+            "empty": "There are no campaigns here right now.",
             "link_account": "Link account",
             "prioritize": "Prioritize",
             "prioritized": "Prioritized",

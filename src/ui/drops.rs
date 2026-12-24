@@ -23,11 +23,13 @@ pub fn view(app: &App) -> Element<'_, Message> {
         .padding(10)
         .size(14)
         .style(theme::input);
+    let found: Vec<&Campaign> = app.campaigns.iter().filter(|c| app.matches_search(c)).collect();
     let filters = Filter::ALL.map(|filter| {
-        let content = text(label_of(filter.key())).size(13).font(SEMIBOLD);
-        button(content)
+        let amount = found.iter().filter(|c| app.matches_filter(c, filter)).count();
+        let name = text(label_of(filter.key())).size(13).font(SEMIBOLD);
+        button(row![name, text(amount).size(13)].spacing(7))
             .padding(Padding::from([6, 13]))
-            .style(theme::chip(app.filters.contains(&filter)))
+            .style(theme::chip(app.filter == filter))
             .on_press(Message::Filter(filter))
             .into()
     });
@@ -45,7 +47,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
         .align_y(Vertical::Center),
         row(filters).spacing(8).wrap().vertical_spacing(8),
     ];
-    let visible: Vec<&Campaign> = app.campaigns.iter().filter(|c| app.is_visible(c)).collect();
+    let visible: Vec<&Campaign> = app.visible_campaigns().collect();
     let mut content = column![header.spacing(14)].spacing(14);
     if visible.is_empty() {
         let message = empty(Icon::Drops, t("gui/inventory/empty"), String::new());

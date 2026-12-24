@@ -213,3 +213,98 @@ fn screenshots() {
         render(&app, (1120.0, 760.0), &folder.join(format!("login-{login:?}").to_lowercase()));
     }
 }
+
+/// Similar amounts as in a real account.
+fn many_campaigns() -> Vec<Campaign> {
+    let mut campaigns = Vec::new();
+    let mut add = |amount: usize, linked: bool, time: (i64, i64), watched: i64| {
+        for _ in 0..amount {
+            let id = campaigns.len() + 100;
+            let drops = [("Reward", 60, watched)];
+            campaigns.push(campaign(id, &format!("Game {id}"), "Campaign", linked, time, &drops));
+        }
+    };
+    add(35, true, (-10, 50), 0);
+    add(24, true, (-10, 40), 60);
+    add(112, false, (-10, 30), 0);
+    add(2, false, (10, 90), 0);
+    add(1, true, (-90, -1), 0);
+    let now = Utc::now();
+    campaigns.sort_by_key(|c| {
+        let date = if c.upcoming(now) { c.starts_at } else { c.ends_at };
+        (!c.linked, date, !c.active(now))
+    });
+    campaigns
+}
+
+/// The first campaign on the page, and the number of campaigns in the current group.
+fn shown(app: &App) -> (Option<String>, usize) {
+    let visible: Vec<&Campaign> = app.visible_campaigns().collect();
+    (visible.first().map(|c| c.id.clone()), visible.len())
+}
+
+fn click(app: &mut App, text: &str) {
+    let mut ui = iced_test::simulator(app.content());
+    ui.click(text).unwrap_or_else(|error| panic!("{text}: {error}"));
+    let messages: Vec<Message> = ui.into_messages().collect();
+    assert!(!messages.is_empty(), "{text} doesn't do anything");
+    for message in messages {
+        let _ = app.update(message);
+    }
+}
+
+#[test]
+fn every_filter_shows_its_campaigns() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app(dir.path());
+    app.page = Page::Drops;
+    app.campaigns = many_campaigns();
+    let game = |app: &App, filter: Filter| {
+        let mut campaigns = app.campaigns.iter();
+        campaigns.find(|c| app.matches_filter(c, filter)).unwrap().game.name.clone()
+    };
+    app.settings.priority_mode = PriorityMode::EndingSoonest;
+    app.settings.priority = vec![game(&app, Filter::Mine)];
+    app.settings.exclude.clear();
+    // the first campaigns have to change, everything else could be outside of the window
+    for (list_only, mine, excluded) in [(false, 35, 0), (true, 1, 59)] {
+        if list_only {
+            app.settings.priority_mode = PriorityMode::PriorityEndingSoonest;
+        }
+        let groups = [
+            ("Not linked", 114),
+            ("My games", mine),
+            ("Upcoming", 2),
+            ("Finished", 24),
+            ("Expired", 1),
+            ("Excluded", excluded),
+            ("All", 174),
+        ];
+        let mut before = shown(&app);
+        for (name, amount) in groups {
+            click(&mut app, name);
+            let after = shown(&app);
+            assert_eq!(after.1, amount, "{name}");
+            assert_ne!(after, before, "{name}");
+            before = after;
+        }
+        click(&mut app, "My games");
+    }
+}
+
+#[test]
+fn filters_narrow_down_the_search() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app(dir.path());
+    app.page = Page::Drops;
+    app.campaigns = many_campaigns();
+    let _ = app.update(Message::Search("game 1".into()));
+    let everywhere = shown(&app).1;
+    click(&mut app, "Finished");
+    let finished = shown(&app).1;
+    assert!(finished > 0 && finished < everywhere);
+    let _ = app.update(Message::Search("game 15".into()));
+    assert_eq!(app.filter, Filter::Finished, "typing more keeps the group");
+    let _ = app.update(Message::Search(String::new()));
+    assert_eq!(app.filter, Filter::Mine);
+}

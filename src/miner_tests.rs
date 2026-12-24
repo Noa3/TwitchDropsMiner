@@ -29,6 +29,8 @@ struct Twitch {
     token: Mutex<String>,
     online: Mutex<HashSet<u64>>,
     claimed: Mutex<HashSet<String>>,
+    /// IDs of campaigns that are only needed to fill the inventory.
+    more_campaigns: Mutex<Vec<String>>,
     /// Everything that was requested.
     log: Mutex<Vec<String>>,
     topics: Mutex<BTreeSet<String>>,
@@ -48,6 +50,7 @@ impl Twitch {
             token: Mutex::new("token1".into()),
             online: Mutex::new(HashSet::from([11, 12, 21])),
             claimed: Mutex::default(),
+            more_campaigns: Mutex::default(),
             log: Mutex::default(),
             topics: Mutex::default(),
             push: broadcast::channel(16).0,
@@ -139,7 +142,17 @@ impl Twitch {
                 json!([{"id": "21", "name": "channel21", "displayName": "Channel21"}]),
                 vec![drop("b1", 45, 0, None)],
             ),
-            _ => (Self::game(300, "Gamma"), false, Value::Null, vec![drop("c1", 30, 0, None)]),
+            "gamma" => {
+                (Self::game(300, "Gamma"), false, Value::Null, vec![drop("c1", 30, 0, None)])
+            }
+            // like "finished-12"
+            id => {
+                let (kind, number) = id.split_once('-').unwrap();
+                let game = Self::game(1000 + number.parse::<u64>().unwrap(), &format!("Game {id}"));
+                let mut reward = drop(id, 30, 0, None);
+                reward["self"]["isClaimed"] = (kind == "finished").into();
+                (game, kind != "unlinked", Value::Null, vec![reward])
+            }
         };
         json!({
             "id": id, "name": format!("Campaign {id}"), "status": "ACTIVE", "game": game,
@@ -157,8 +170,11 @@ impl Twitch {
             "Inventory" => json!({"currentUser": {"inventory": {
                 "dropCampaignsInProgress": null, "gameEventDrops": []}}}),
             "ViewerDropsDashboard" => {
+                let more = self.more_campaigns.lock().unwrap().clone();
                 let campaigns: Vec<Value> = ["alpha", "beta", "gamma", "broken"]
-                    .iter()
+                    .map(str::to_owned)
+                    .into_iter()
+                    .chain(more)
                     .map(|id| json!({"id": id, "status": "ACTIVE"}))
                     .chain([json!({"id": "old", "status": "EXPIRED"})])
                     .collect();
@@ -184,6 +200,9 @@ impl Twitch {
                         "broadcaster": {"id": "31", "login": "channel31", "displayName": "Channel31"},
                     }});
                     return json!({"data": {"game": {"streams": {"edges": [gamma]}}}});
+                }
+                if variables["slug"].as_str().unwrap().starts_with("game ") {
+                    return json!({"data": {"game": {"streams": {"edges": []}}}});
                 }
                 assert_eq!(variables["slug"], "alpha");
                 let online = self.online.lock().unwrap().clone();
@@ -522,6 +541,11 @@ async fn new_campaigns_are_announced_once() {
 async fn imitation_of_twitch() {
     let file = std::env::var("TDM_SERVER_FILE").expect("file is required");
     let twitch = Twitch::start().await;
+    let groups = [("linked", 40), ("finished", 25), ("unlinked", 100)];
+    *twitch.more_campaigns.lock().unwrap() = groups
+        .into_iter()
+        .flat_map(|(kind, amount)| (0..amount).map(move |number| format!("{kind}-{number}")))
+        .collect();
     std::fs::write(file, &twitch.address).unwrap();
     let topic = format!("user-drop-events.{USER}");
     while !twitch.topics.lock().unwrap().contains(&topic) {

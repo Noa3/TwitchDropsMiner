@@ -125,12 +125,14 @@
             "filter": {
                 "name": "Filter",
                 "show": "Anzeigen:",
-                "not_linked": "Nicht verbunden",
+                "not_linked": "Nicht verknüpft",
                 "upcoming": "Zukünftig",
                 "expired": "Abgelaufen",
                 "excluded": "Ausgeschlossen",
-                "finished": "Abgeholt",
-                "refresh": "Aktualisieren"
+                "finished": "Fertig",
+                "refresh": "Aktualisieren",
+                "mine": "Meine Spiele",
+                "all": "Alle"
             },
             "status": {
                 "linked": "Verknüpft ✔",
@@ -149,7 +151,7 @@
             "percent_progress": "{percent} von {minutes} Minuten",
             "minutes_progress": "{minutes} Minuten",
             "search": "Spiel oder Kampagne suchen",
-            "empty": "Keine Kampagne passt zu den Filtern.",
+            "empty": "Hier gibt es gerade keine Kampagnen.",
             "link_account": "Konto verknüpfen",
             "prioritize": "Priorisieren",
             "prioritized": "Priorisiert",
