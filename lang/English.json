@@ -43,7 +43,8 @@
             "switching": "Switching the channel...",
             "fetching_inventory": "Fetching inventory...",
             "fetching_campaigns": "Fetching campaigns...",
-            "adding_campaigns": "Adding campaigns to inventory... {counter}"
+            "adding_campaigns": "Adding campaigns to inventory... {counter}",
+            "error": "Something went wrong. Trying again soon."
         },
         "tabs": {
             "main": "Main",
@@ -69,7 +70,13 @@
             "password": "Password",
             "twofa_code": "2FA code (optional)",
             "redirect_url": "Address of the page after logging in",
-            "button": "Login"
+            "button": "Login",
+            "browser_button": "Log in with the browser",
+            "other_browser": "Use a different browser",
+            "address": "Paste the address of the Twitch page after logging in",
+            "waiting": "Finish the login in the browser window that just opened.",
+            "intro": "Connect your Twitch account to start mining drops. The login happens on twitch.tv, your password is never seen by this application.",
+            "address_intro": "Log in on the page that just opened in your browser. Afterwards, copy the address from the address bar and paste it here."
         },
         "websocket": {
             "name": "Websocket Status",
@@ -79,7 +86,8 @@
             "disconnected": "Disconnected",
             "connecting": "Connecting...",
             "disconnecting": "Disconnecting...",
-            "reconnecting": "Reconnecting..."
+            "reconnecting": "Reconnecting...",
+            "summary": "{count} connected, {topics} topics"
         },
         "progress": {
             "name": "Campaign Progress",
@@ -88,7 +96,12 @@
             "campaign": "Campaign:",
             "remaining": "{time} remaining",
             "drop_progress": "Progress:",
-            "campaign_progress": "Progress:"
+            "campaign_progress": "Progress:",
+            "nothing": "Nothing is being mined right now",
+            "nothing_hint": "Mining starts on its own as soon as there's a suitable campaign and channel.",
+            "no_games": "Pick the games you want drops for, or change the priority mode to mine everything.",
+            "open_settings": "Choose games",
+            "drops": "{claimed} of {total} drops"
         },
         "channels": {
             "name": "Channels",
@@ -101,7 +114,9 @@
                 "status": "Status",
                 "game": "Game",
                 "viewers": "Viewers"
-            }
+            },
+            "empty": "No channels yet",
+            "hint": "Click on a channel to watch it"
         },
         "inventory": {
             "filter": {
@@ -129,7 +144,13 @@
             "all_channels": "All",
             "and_more": "and {amount} more...",
             "percent_progress": "{percent} of {minutes} minutes",
-            "minutes_progress": "{minutes} minutes"
+            "minutes_progress": "{minutes} minutes",
+            "search": "Search for a game or campaign",
+            "empty": "No campaigns match the current filters.",
+            "link_account": "Link account",
+            "prioritize": "Prioritize",
+            "prioritized": "Prioritized",
+            "show_more": "Show more ({amount})"
         },
         "settings": {
             "general": {
@@ -139,14 +160,17 @@
                 "tray_notifications": "Tray notifications: ",
                 "dark_mode": "Dark mode: ",
                 "priority_mode": "Priority mode: ",
-                "proxy": "Proxy (requires restart):"
+                "proxy": "Proxy:",
+                "language": "Language",
+                "proxy_hint": "http://username:password@address:port"
             },
             "advanced": {
                 "name": "Advanced",
                 "warning": "Warning!",
-                "warning_text": "These options will cause the miner to misbehave.\nIf you're experiencing any issues, make sure all of these options are disabled.",
+                "warning_text": "These options can cause problems.\nIf something doesn't work, make sure that they're disabled.",
                 "enable_badges_emotes": "Enable partial support for badges and emotes: ",
-                "available_drops_check": "Enable extra available drops check: "
+                "available_drops_check": "Enable extra available drops check: ",
+                "connection_quality": "Connection timeout multiplier"
             },
             "priority_modes": {
                 "priority_only": "Priority list only",
@@ -157,7 +181,11 @@
             "priority": "Priority",
             "exclude": "Exclude",
             "reload": "Reload",
-            "reload_text": "Most changes require a reload to take an immediate effect: "
+            "reload_text": "Most changes require a reload to take an immediate effect: ",
+            "applied": "Changes are applied automatically.",
+            "suggestions": "Suggestions",
+            "priority_empty": "No games yet. Add the ones you want drops for.",
+            "exclude_empty": "No games are excluded."
         },
         "help": {
             "links": {
@@ -168,11 +196,18 @@
             "how_it_works": "How It Works",
             "how_it_works_text": "Every several seconds, the application pretends to watch a particular stream by fetching stream metadata - this is enough to advance the drops. Note that this completely bypasses the need to download any actual stream of video and sound. To keep the status (ONLINE or OFFLINE) of the channels up-to-date, there's a websocket connection established that receives events about streams going up or down, or updates regarding the current number of viewers.",
             "getting_started": "Getting Started",
-            "getting_started_text": "1. Login to the application.\n2. Ensure your Twitch account is linked to all campaigns you're interested in mining.\n3. If you're interested in mining everything possible, change the Priority Mode to anything other than \"Priority list only\" and press on \"Reload\".\n4. If you want to mine specific games first, use the \"Priority\" list to set up an ordered list of games of your choice. Games from the top of the list will be attempted to be mined first, before the ones lower down the list.\n5. Keep the \"Priority mode\" selected as \"Priority list only\", to avoid mining games that are not on the priority list. Or not - it's up to you.\n6. Use the \"Exclude\" list to tell the application which games should never be mined.\n7. Changing the contents of either of the lists, or changing the \"Priority mode\", requires you to press on \"Reload\" for the changes to take an effect.",
+            "getting_started_text": "1. Log in with your Twitch account.\n2. On the campaigns page, link your Twitch account to the games you're interested in.\n3. Add these games to the priority list in the settings. The game at the top is mined first.\n4. To mine everything else as well, choose a priority mode other than \"Priority list only\".\n5. Games on the exclude list are never mined.",
             "invalidate": {
-                "button": "Invalidate",
-                "text": "Invalidate the authentication token (log out):"
-            }
+                "button": "Log out",
+                "text": "Log out of Twitch and revoke the access of this application"
+            },
+            "about": "About",
+            "original": "Based on Twitch Drops Miner by DevilXD and its contributors.",
+            "version": "Version {version}",
+            "project": "Project page",
+            "report": "Report a problem",
+            "files": "Open the data folder",
+            "support": "Support the original author"
         }
     }
 }

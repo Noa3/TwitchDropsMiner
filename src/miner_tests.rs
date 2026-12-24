@@ -281,7 +281,9 @@ async fn serve_pubsub(twitch: Arc<Twitch>, mut socket: WebSocket) {
                         let mut topics = twitch.topics.lock().unwrap();
                         match kind {
                             "LISTEN" => topics.extend(list),
-                            _ => list.for_each(|topic| drop(topics.remove(&topic))),
+                            _ => list.for_each(|topic| {
+                            topics.remove(&topic);
+                        }),
                         }
                         json!({"type": "RESPONSE", "error": ""})
                     }

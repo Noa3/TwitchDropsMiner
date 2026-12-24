@@ -63,6 +63,7 @@ pub struct PubSub {
     connections: Vec<Connection>,
     updates: mpsc::UnboundedSender<Update>,
     events: Events,
+    reported: Option<(usize, usize)>,
 }
 
 /// Assigns topics to connections, while moving as few of them as possible.
@@ -97,7 +98,7 @@ fn assign(current: &[Topics], wanted: &Topics) -> Vec<Topics> {
 
 impl PubSub {
     pub fn new(config: Config, updates: mpsc::UnboundedSender<Update>, events: Events) -> Self {
-        Self { config, connections: Vec::new(), updates, events }
+        Self { config, connections: Vec::new(), updates, events, reported: None }
     }
 
     pub fn set_topics(&mut self, wanted: &Topics) {
@@ -128,12 +129,14 @@ impl PubSub {
         Connection { topics, connected, task }
     }
 
-    /// Tells the user interface about the state of the connections.
-    pub fn report(&self) {
-        self.events.send(Event::Sockets {
-            connected: self.connections.iter().filter(|c| *c.connected.borrow()).count(),
-            topics: self.connections.iter().map(|c| c.topics.borrow().len()).sum(),
-        });
+    /// Tells the user interface about the state of the connections, if it changed.
+    pub fn report(&mut self) {
+        let connected = self.connections.iter().filter(|c| *c.connected.borrow()).count();
+        let topics = self.connections.iter().map(|c| c.topics.borrow().len()).sum();
+        if self.reported != Some((connected, topics)) {
+            self.reported = Some((connected, topics));
+            self.events.send(Event::Sockets { connected, topics });
+        }
     }
 }
 

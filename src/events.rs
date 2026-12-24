@@ -62,8 +62,6 @@ pub enum Event {
         game: String,
         reward: String,
     },
-    /// The miner stopped because of an error.
-    Fatal(String),
 }
 
 #[derive(Debug, Clone)]

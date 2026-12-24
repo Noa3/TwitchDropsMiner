@@ -34,8 +34,11 @@ pub fn parse_id(value: &Value) -> Option<u64> {
     value.as_u64().or_else(|| value.as_str()?.parse().ok())
 }
 
-/// Turns ".../game_id-285x380.jpg" into ".../game_id.jpg", which is the full size image.
-fn remove_dimensions(url: &str) -> String {
+/// Size of the images of games, in pixels.
+pub const BOX_ART_SIZE: (u32, u32) = (216, 288);
+
+/// Replaces the dimensions in ".../game_id-285x380.jpg", which makes Twitch resize the image.
+fn box_art_url(url: &str) -> String {
     let is_number = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
     if let Some((stem, extension)) = url.rsplit_once('.')
         && let Some((base, size)) = stem.rsplit_once('-')
@@ -43,7 +46,8 @@ fn remove_dimensions(url: &str) -> String {
         && is_number(width)
         && is_number(height)
     {
-        return format!("{base}.{extension}");
+        let (width, height) = BOX_ART_SIZE;
+        return format!("{base}-{width}x{height}.{extension}");
     }
     url.to_owned()
 }
@@ -121,7 +125,6 @@ impl Benefit {
 #[derive(Debug, Clone)]
 pub struct TimedDrop {
     pub id: String,
-    pub name: String,
     pub benefits: Vec<Benefit>,
     pub starts_at: Time,
     pub ends_at: Time,
@@ -157,7 +160,6 @@ impl TimedDrop {
         };
         Ok(Self {
             id: text(data, "id")?.to_owned(),
-            name: text(data, "name")?.to_owned(),
             benefits,
             starts_at,
             ends_at,
@@ -281,7 +283,7 @@ impl Campaign {
             id: text(data, "id")?.to_owned(),
             game: Game::from_json(&data["game"]).context("campaign without a game")?,
             link_url: data["accountLinkURL"].as_str().unwrap_or_default().to_owned(),
-            image_url: remove_dimensions(data["game"]["boxArtURL"].as_str().unwrap_or_default()),
+            image_url: box_art_url(data["game"]["boxArtURL"].as_str().unwrap_or_default()),
             starts_at: time(data, "startAt")?,
             ends_at: time(data, "endAt")?,
             // campaigns with badges and emotes never have an account to link
@@ -687,8 +689,8 @@ pub mod tests {
     fn names_and_images_are_normalized() {
         assert_eq!(slugify("Tom Clancy's Rainbow Six: Siege!"), "tom-clancys-rainbow-six-siege");
         assert_eq!(slugify("原神 2"), "原神-2");
-        assert_eq!(remove_dimensions("https://cdn/a-b-285x380.jpg"), "https://cdn/a-b.jpg");
-        assert_eq!(remove_dimensions("https://cdn/a-b.jpg"), "https://cdn/a-b.jpg");
+        assert_eq!(box_art_url("https://cdn/a-b-285x380.jpg"), "https://cdn/a-b-216x288.jpg");
+        assert_eq!(box_art_url("https://cdn/a-b.jpg"), "https://cdn/a-b.jpg");
     }
 
     #[test]

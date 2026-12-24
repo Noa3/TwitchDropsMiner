@@ -28,6 +28,8 @@ impl Backoff {
 
 /// Selects the implementation used for encrypted connections. Has to run before the first one.
 pub fn init_tls() {
+    // The alternative to ring needs additional tools to build on Windows.
+    #[allow(deprecated)]
     // fails if it was selected already, which is fine
     let _ = rustls::crypto::ring::default_provider().install_default();
 }

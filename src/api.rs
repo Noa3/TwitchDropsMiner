@@ -97,6 +97,11 @@ pub struct Api {
     session_id: String,
 }
 
+/// The parameters may contain access tokens, which must not end up in a log file.
+fn without_query(url: &str) -> &str {
+    url.split('?').next().unwrap_or(url)
+}
+
 fn is_certificate_error(error: &reqwest::Error) -> bool {
     let mut source = std::error::Error::source(error);
     while let Some(error) = source {
@@ -169,14 +174,15 @@ impl Api {
             match answer {
                 Ok(reply) if !reply.status.is_server_error() => return Ok(reply),
                 Ok(reply) => {
-                    log::warn!("{url} answered with {}", reply.status);
+                    log::warn!("{} answered with {}", without_query(url), reply.status);
                     self.events.log(tf("error/site_down", &[("seconds", &seconds)]));
                 }
                 Err(error) if error.is_builder() || is_certificate_error(&error) => {
                     return Err(error.into());
                 }
                 Err(error) => {
-                    log::warn!("Request failed: {error:#}");
+                    let error = error.without_url();
+                    log::warn!("Request to {} failed: {error:#}", without_query(url));
                     // quick retries happen every now and then, no need to show them
                     if backoff.steps() > 1 {
                         let host = url.split('/').take(3).collect::<Vec<_>>().join("/");

@@ -7,7 +7,8 @@
         "goes_offline": "{channel} ist OFFLINE gegangen, wechseln...",
         "claimed_drop": "Drop abgeholt: {drop}",
         "no_channel": "Keine teilnehmenden Kanäle online. Warten auf Kanäle...",
-        "no_campaign": "Keine aktiven Kampagnen verfügbar. Warten auf neue Kampagne..."
+        "no_campaign": "Keine aktiven Kampagnen verfügbar. Warten auf neue Kampagne...",
+        "no_progress": "Kein Fortschritt bei {channel}, ein anderer Kanal wird versucht..."
     },
     "login": {
         "unexpected_content": "Unerwarteter Inhaltstyp zurückgegeben, normalerweise aufgrund einer Weiterleitung.\nIst ein Login für den Internetzugang erforderlich?",
@@ -15,7 +16,8 @@
             "startup": "Browser wird gestartet...",
             "login_to_complete": "Erneut auf Anmelden drücken, um den Anmeldevorgang manuell abzuschließen.",
             "no_token": "Es wurde kein Autorisierungs-Token gefunden.",
-            "closed_window": "Das Browserfenster wurde geschlossen, bevor der Anmeldevorgang abgeschlossen werden konnte."
+            "closed_window": "Das Browserfenster wurde geschlossen, bevor der Anmeldevorgang abgeschlossen werden konnte.",
+            "not_found": "Es wurde kein passender Browser (Chrome, Edge oder Brave) gefunden. Melde dich stattdessen mit deinem Standardbrowser an und füge danach die Adresse der Twitch-Seite ein, auf der du landest."
         },
         "error_code": "Login-Fehlercode: {error_code}",
         "incorrect_login_pass": "Falscher Benutzername oder Passwort.",
@@ -41,7 +43,8 @@
             "switching": "Wechsel des Kanals...",
             "fetching_inventory": "Lade Inventar...",
             "fetching_campaigns": "Lade Kampagnen...",
-            "adding_campaigns": "Kampagnen dem Inventar hinzufügen... {counter}"
+            "adding_campaigns": "Kampagnen dem Inventar hinzufügen... {counter}",
+            "error": "Etwas ist schiefgelaufen. Gleich folgt ein neuer Versuch."
         },
         "tabs": {
             "main": "Hauptseite",
@@ -66,7 +69,13 @@
             "username": "Benutzername",
             "password": "Passwort",
             "twofa_code": "2FA Code (optional)",
-            "button": "Anmelden"
+            "button": "Anmelden",
+            "browser_button": "Mit dem Browser anmelden",
+            "other_browser": "Anderen Browser verwenden",
+            "address": "Adresse der Twitch-Seite nach der Anmeldung einfügen",
+            "waiting": "Schließe die Anmeldung im gerade geöffneten Browserfenster ab.",
+            "intro": "Verbinde dein Twitch-Konto, um Drops zu sammeln. Die Anmeldung läuft über twitch.tv, dein Passwort bekommt diese Anwendung nie zu sehen.",
+            "address_intro": "Melde dich auf der Seite an, die sich gerade in deinem Browser geöffnet hat. Kopiere danach die Adresse aus der Adresszeile und füge sie hier ein."
         },
         "websocket": {
             "name": "WebSocket Status",
@@ -76,7 +85,8 @@
             "disconnected": "Verbindung verloren",
             "connecting": "Verbinden...",
             "disconnecting": "Verbindung trennen...",
-            "reconnecting": "Neu verbinden..."
+            "reconnecting": "Neu verbinden...",
+            "summary": "{count} verbunden, {topics} Themen"
         },
         "progress": {
             "name": "Kampagnen-Fortschritt",
@@ -85,7 +95,12 @@
             "campaign": "Kampagne:",
             "remaining": "{time} verbleibend",
             "drop_progress": "Fortschritt:",
-            "campaign_progress": "Fortschritt:"
+            "campaign_progress": "Fortschritt:",
+            "nothing": "Gerade wird nichts gesammelt",
+            "nothing_hint": "Es geht von selbst los, sobald es eine passende Kampagne und einen passenden Kanal gibt.",
+            "no_games": "Wähle Spiele aus, für die du Drops möchtest, oder ändere den Prioritätsmodus, um alles zu sammeln.",
+            "open_settings": "Spiele auswählen",
+            "drops": "{claimed} von {total} Drops"
         },
         "channels": {
             "name": "Kanäle",
@@ -98,7 +113,9 @@
                 "status": "Status",
                 "game": "Spiel",
                 "viewers": "Zuschauer"
-            }
+            },
+            "empty": "Noch keine Kanäle",
+            "hint": "Klicke auf einen Kanal, um ihn anzusehen"
         },
         "inventory": {
             "filter": {
@@ -126,22 +143,48 @@
             "all_channels": "Alle",
             "and_more": "und {amount} weitere...",
             "percent_progress": "{percent} von {minutes} Minuten",
-            "minutes_progress": "{minutes} Minuten"
+            "minutes_progress": "{minutes} Minuten",
+            "search": "Spiel oder Kampagne suchen",
+            "empty": "Keine Kampagne passt zu den Filtern.",
+            "link_account": "Konto verknüpfen",
+            "prioritize": "Priorisieren",
+            "prioritized": "Priorisiert",
+            "show_more": "Mehr anzeigen ({amount})"
         },
         "settings": {
             "general": {
                 "name": "Allgemein",
                 "autostart": "Autostart: ",
                 "tray": "Autostart ins System Tray: ",
-                "priority_only": "Nur Priorität: ",
                 "dark_mode": "Dunkler Modus: ",
-                "proxy": "Proxy (Erfordert Neustart):"
+                "proxy": "Proxy:",
+                "language": "Sprache",
+                "tray_notifications": "Benachrichtigungen: ",
+                "priority_mode": "Prioritätsmodus: ",
+                "proxy_hint": "http://benutzer:passwort@adresse:port"
             },
             "game_name": "Spiel",
             "priority": "Priorität",
             "exclude": "Ausschließen",
             "reload": "Neu laden",
-            "reload_text": "Die meisten Änderungen erfordern ein neu laden, um sofort wirksam zu werden: "
+            "reload_text": "Die meisten Änderungen erfordern ein neu laden, um sofort wirksam zu werden: ",
+            "applied": "Änderungen werden automatisch übernommen.",
+            "suggestions": "Vorschläge",
+            "priority_empty": "Noch keine Spiele. Füge die hinzu, für die du Drops möchtest.",
+            "exclude_empty": "Es sind keine Spiele ausgeschlossen.",
+            "advanced": {
+                "name": "Erweitert",
+                "warning": "Achtung!",
+                "warning_text": "Diese Optionen können zu Problemen führen.\nSchalte sie aus, falls etwas nicht funktioniert.",
+                "enable_badges_emotes": "Abzeichen und Emotes teilweise unterstützen: ",
+                "available_drops_check": "Verfügbare Drops zusätzlich prüfen: ",
+                "connection_quality": "Multiplikator für Zeitlimits"
+            },
+            "priority_modes": {
+                "priority_only": "Nur Prioritätenliste",
+                "ending_soonest": "Bald endende zuerst",
+                "low_availability": "Geringe Verfügbarkeit zuerst"
+            }
         },
         "help": {
             "links": {
@@ -152,7 +195,18 @@
             "how_it_works": "So funktioniert's",
             "how_it_works_text": "Alle ~60 Sekunden sendet die Anwendung ein \"Minute zugesehen\" Ereignis an den Kanal, dem gerade zugesehen wird.\nDies reicht aus, um den Drop voranzutreiben. Auf diese Weise ist es nicht nötig den Stream herunterzuladen und spart Bandbreite.\nUm den Online- oder Offline-Status der Kanäle aktuell zu halten, wird eine Websocket-Verbindung eingerichtet,\ndie die Kanäle auf ihren Status überprüft.",
             "getting_started": "Erste Schritte",
-            "getting_started_text": "• In der Anwendung anmelden.\n• Stelle sicher, dass das Twitch-Konto mit allen Kampagnen verknüpft ist, an denen Interesse besteht.\n• Sollen alle Drops bearbeitet werden, entferne den Haken bei \"Nur Priorität\" und drücke \"Neu laden\".\n• Sollen nur bestimmte Spiele in betracht gezogen werden, verwende die \"Priorität\" Liste um die Wahl nach Spielen einzugrenzen.\n• Die Liste priorisiert von oben nach unten.\n• Die Option \"Nur Priorität\" verhindert, dass Spiele, die nicht auf der Prioritätenliste stehen, bearbeitet werden.\n• Mit der Liste \"Ausschließen\", ist es möglich Spiele zu filtern, die niemals in betracht gezogen werden sollen.\n• Wenn Listen oder Optionen angepasst wurden, muss \"Neu laden\" gedrückt werden, damit die Änderungen übernommen werden."
+            "getting_started_text": "1. Melde dich mit deinem Twitch-Konto an.\n2. Verknüpfe dein Twitch-Konto auf der Kampagnenseite mit den Spielen, die dich interessieren.\n3. Füge diese Spiele in den Einstellungen zur Prioritätenliste hinzu. Das oberste Spiel kommt zuerst dran.\n4. Um auch alles andere zu sammeln, wähle einen anderen Prioritätsmodus als \"Nur Prioritätenliste\".\n5. Spiele auf der Ausschlussliste werden nie gesammelt.",
+            "about": "Über",
+            "original": "Basiert auf Twitch Drops Miner von DevilXD und allen Mitwirkenden.",
+            "version": "Version {version}",
+            "project": "Projektseite",
+            "report": "Problem melden",
+            "files": "Datenordner öffnen",
+            "support": "Den ursprünglichen Autor unterstützen",
+            "invalidate": {
+                "button": "Abmelden",
+                "text": "Von Twitch abmelden und den Zugang dieser Anwendung widerrufen"
+            }
         }
     }
 }

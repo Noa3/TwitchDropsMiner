@@ -20,7 +20,7 @@ use crate::channel::{Channel, Watched, watch_streams};
 use crate::events::{Command, Event, Events, Login, Mood};
 use crate::gql;
 use crate::i18n::{t, tf};
-use crate::model::{Campaign, Game, Target, Time, merge_json, parse_id, parse_time};
+use crate::model::{Campaign, Game, Target, Time, merge_json, parse_time};
 use crate::planner::{Rules, wanted_games};
 use crate::pubsub::{Config, MAX_SOCKETS, PubSub, TOPICS_PER_SOCKET, Update};
 use crate::storage::{Session, Settings};
@@ -79,9 +79,9 @@ pub async fn run(mut setup: Setup) {
         if started.elapsed() > Duration::from_secs(60 * 60) {
             backoff = Backoff::new(Duration::from_secs(15 * 60));
         }
-        log::error!("{error}");
         setup.events.send(Event::Mood(Mood::Error));
-        setup.events.send(Event::Fatal(error.to_string()));
+        setup.events.status(t("gui/status/error"));
+        setup.events.log(error.to_string());
         let retry = sleep(backoff.next() + Duration::from_secs(30));
         tokio::pin!(retry);
         loop {
