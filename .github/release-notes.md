@@ -39,7 +39,8 @@ Windows and macOS show a warning at the first start, because the files aren't si
 
 ## What this release doesn't claim
 
-- The new features haven't been used much with a real account yet. Mining and claiming real drops has only been confirmed on Linux.
+- The new features haven't been used much with a real account yet. Mining and claiming a real drop has only been confirmed on Linux.
+- **Known problem:** some drops are reported as claimed again after every start, because Twitch still lists them as unclaimed. If you see this, check your [inventory on Twitch](https://www.twitch.tv/drops/inventory) and claim them there.
 - The login window hasn't been confirmed with a real account.
 - Windows and macOS haven't mined any drops with a real account.
 - New texts are only available in English and German.
