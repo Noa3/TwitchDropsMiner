@@ -15,7 +15,7 @@ Earns timed Twitch drops for you, without streaming any video.
 This is an independent continuation of [Twitch Drops Miner by DevilXD](https://github.com/DevilXD/TwitchDropsMiner), rewritten in Rust with a new interface. It's a single file for each system, and doesn't need anything else to be installed.
 
 > [!NOTE]
-> Version 1.0 is a beta. The rules for choosing campaigns and channels are covered by tests against an imitation of Twitch, but it hasn't been used with many real accounts and campaigns yet. Please [report](https://github.com/Noa3/TwitchDropsMiner/issues) anything that goes wrong.
+> Version 1.0 is a beta. Finding channels, watching them and receiving live updates work with the real Twitch. The login, progress and claiming have only been tested against an imitation of Twitch so far. Please [report](https://github.com/Noa3/TwitchDropsMiner/issues) anything that goes wrong.
 
 ## Install
 
@@ -72,6 +72,8 @@ cd TwitchDropsMiner
 cargo test
 cargo build --release
 ```
+
+If something stops working, `cargo test -- --ignored --nocapture real_twitch` checks whether Twitch still answers as expected. It doesn't need an account.
 
 Translations are in [`lang`](lang). Texts that are missing in a language are shown in English, so incomplete translations are welcome as well. The last Python version is available at [`3548b67`](https://github.com/Noa3/TwitchDropsMiner/tree/3548b67).
 

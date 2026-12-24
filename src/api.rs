@@ -323,15 +323,21 @@ impl Api {
     }
 
     async fn gql_send(&self, body: &Value) -> ApiResult<Value> {
-        let token = self.session().access_token.ok_or(ApiError::Unauthorized)?;
+        let token = self.session().access_token;
+        // public information is enough for the tests with the real Twitch
+        if token.is_none() && !cfg!(test) {
+            return Err(ApiError::Unauthorized);
+        }
         let mut headers = self.headers();
         let website = HeaderValue::from_str(&self.endpoints.website);
         if let Ok(website) = website {
             headers.insert("Origin", website.clone());
             headers.insert("Referer", website);
         }
-        let value = HeaderValue::from_str(&format!("OAuth {token}"));
-        headers.insert("Authorization", value.map_err(|_| ApiError::Unauthorized)?);
+        if let Some(token) = token {
+            let value = HeaderValue::from_str(&format!("OAuth {token}"));
+            headers.insert("Authorization", value.map_err(|_| ApiError::Unauthorized)?);
+        }
         let permit = self.limiter.clone().acquire_owned().await.expect("never closed");
         let window = Instant::now() + GQL_WINDOW;
         let reply = self.request(Method::POST, &self.endpoints.gql, headers, Some(body)).await;

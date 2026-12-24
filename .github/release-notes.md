@@ -1,6 +1,6 @@
 This is the first release of the continuation of Twitch Drops Miner by DevilXD. It has been rewritten in Rust, has a new interface, and is a single file for each system.
 
-**It's a beta.** So far it has been tested against an imitation of Twitch, not with many real accounts and campaigns. If you rely on your drops, keep the Python version around and please [report](https://github.com/Noa3/TwitchDropsMiner/issues) what goes wrong.
+**It's a beta.** The login, progress and claiming have only been tested against an imitation of Twitch so far. If you rely on your drops, keep the Python version around and please [report](https://github.com/Noa3/TwitchDropsMiner/issues) what goes wrong.
 
 ## What you get
 
@@ -31,9 +31,10 @@ To keep your settings and your login, put the file into the folder of the Python
 ## What was checked
 
 - Automated tests on Windows, macOS and Linux. They cover a whole run from login to claimed drops, against an imitation of Twitch.
+- Finding channels, watching them and receiving live updates, with the real Twitch and without an account.
 - Every file was started once on its system, up to the point where the login is required.
 
 ## What this release doesn't claim
 
-- The login window, claiming and the live updates haven't been confirmed with a real account on all systems.
+- The login, the progress of drops and claiming haven't been confirmed with a real account yet.
 - Texts that are new in this version are only available in English and German. Other languages show them in English.

@@ -7,6 +7,8 @@ mod events;
 mod gql;
 mod i18n;
 mod images;
+#[cfg(test)]
+mod live_tests;
 mod logger;
 mod miner;
 #[cfg(test)]
