@@ -150,6 +150,7 @@ async fn session(setup: &mut Setup) -> ApiResult<End> {
         user_id,
         campaigns: Vec::new(),
         unclaimable: HashSet::new(),
+        waiting_for_link: HashSet::new(),
         wanted: Vec::new(),
         channels: Vec::new(),
         watching: None,
@@ -251,6 +252,8 @@ struct Miner {
     campaigns: Vec<Campaign>,
     /// Campaigns that really need a linked account, because claiming didn't work without.
     unclaimable: HashSet<String>,
+    /// Finished drops that Twitch only hands out after linking the account.
+    waiting_for_link: HashSet<String>,
     /// Games to mine, starting with the most important one.
     wanted: Vec<Game>,
     /// Sorted by how much we'd like to watch them.
@@ -520,14 +523,31 @@ impl Miner {
         let Some(claim_id) = claim_id else {
             return Ok(false);
         };
-        let status = match self.api.gql(gql::claim_drop(&claim_id)).await {
-            Ok(answer) => answer["data"]["claimDropRewards"]["status"].as_str().map(str::to_owned),
+        let (status, needs_link) = match self.api.gql(gql::claim_drop(&claim_id)).await {
+            Ok(answer) => {
+                let result = &answer["data"]["claimDropRewards"];
+                let needs_link = result["isUserAccountConnected"].as_bool() == Some(false);
+                (result["status"].as_str().map(str::to_owned), needs_link)
+            }
             Err(ApiError::Unauthorized) => return Err(ApiError::Unauthorized),
-            Err(error) => Some(error.to_string()),
+            Err(error) => (Some(error.to_string()), false),
         };
-        let accepted = ["ELIGIBLE_FOR_ALL", "DROP_INSTANCE_ALREADY_CLAIMED"];
-        if !status.as_deref().is_some_and(|status| accepted.contains(&status)) {
-            log::error!("Claiming the drop {drop_id} has potentially failed: {status:?}");
+        let is_claimed = match status.as_deref() {
+            Some("DROP_INSTANCE_ALREADY_CLAIMED") => true,
+            // the drop stays unclaimed without a linked account, no matter what this sounds like
+            Some("ELIGIBLE_FOR_ALL") => !needs_link,
+            _ => false,
+        };
+        if !is_claimed {
+            if !needs_link {
+                log::error!("Claiming the drop {drop_id} has potentially failed: {status:?}");
+            } else if self.waiting_for_link.insert(drop_id.to_owned()) {
+                // it's tried again regularly, but there's no need to repeat this
+                let campaign = &self.campaigns[index];
+                let reward = campaign.drop(drop_id).map(|d| d.rewards_text()).unwrap_or_default();
+                let values = [("game", campaign.game.name.as_str()), ("drop", reward.as_str())];
+                self.events.log(tf("status/link_to_claim", &values));
+            }
             let campaign = &mut self.campaigns[index];
             if !campaign.linked && campaign.eligible {
                 // don't waste any more time, other games may be waiting

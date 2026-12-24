@@ -10,7 +10,8 @@
         "no_campaign": "Keine aktiven Kampagnen verfügbar. Warten auf neue Kampagne...",
         "no_progress": "Kein Fortschritt bei {channel}, ein anderer Kanal wird versucht...",
         "new_campaign": "Neue Kampagne: {campaign}",
-        "link_required": "{game} vergibt seine Drops nur mit verknüpftem Konto"
+        "link_required": "{game} vergibt seine Drops nur mit verknüpftem Konto",
+        "link_to_claim": "{game}: „{drop}“ ist fertig, lässt sich aber erst nach dem Verknüpfen deines Kontos abholen"
     },
     "login": {
         "unexpected_content": "Unerwarteter Inhaltstyp zurückgegeben, normalerweise aufgrund einer Weiterleitung.\nIst ein Login für den Internetzugang erforderlich?",
