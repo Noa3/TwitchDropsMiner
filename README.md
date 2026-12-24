@@ -31,7 +31,7 @@ Click *Minimize to Tray* to hide the window. It keeps working, and a click on th
 
 The warnings appear because the files aren't signed with a paid certificate.
 
-This is a beta. It has claimed real drops on Linux. On Windows and macOS, it starts, but hasn't been tested with a real account yet.
+This is a beta. It has claimed a real drop on Linux. On Windows and macOS, it starts, but hasn't been tested with a real account yet.
 
 ## Questions
 
