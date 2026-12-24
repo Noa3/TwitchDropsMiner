@@ -10,7 +10,8 @@
         "no_campaign": "No active campaigns to mine drops for. Waiting for an active campaign...",
         "no_progress": "There's no progress on {channel}, trying a different channel...",
         "new_campaign": "New campaign: {campaign}",
-        "link_required": "{game} doesn't hand out its drops without a linked account"
+        "link_required": "{game} doesn't hand out its drops without a linked account",
+        "link_to_claim": "{game}: \"{drop}\" is finished, but can only be claimed after linking your account"
     },
     "login": {
         "unexpected_content": "Unexpected content type returned, usually due to being redirected. Do you need to login for internet access?",

@@ -229,10 +229,13 @@ impl Twitch {
             "DropsPage_ClaimDropRewards" => {
                 let id = variables["input"]["dropInstanceID"].as_str().unwrap();
                 if id == "claim-c1" {
-                    return json!({"data": {"claimDropRewards": {"status": "NOT_LINKED"}}});
+                    // looks like a success, but the drop stays unclaimed
+                    return json!({"data": {"claimDropRewards": {
+                        "status": "ELIGIBLE_FOR_ALL", "isUserAccountConnected": false}}});
                 }
                 self.claimed.lock().unwrap().insert(id.trim_start_matches("claim-").to_owned());
-                json!({"claimDropRewards": {"status": "ELIGIBLE_FOR_ALL"}})
+                json!({"claimDropRewards": {
+                    "status": "ELIGIBLE_FOR_ALL", "isUserAccountConnected": true}})
             }
             "DropCurrentSessionContext" => json!({"currentUser": {"dropCurrentSession": null}}),
             name => panic!("unexpected operation: {name}"),
@@ -504,7 +507,19 @@ async fn unlinked_games_are_mined_on_request() {
     let data = json!({"drop_id": "c1", "drop_instance_id": "claim-c1"});
     let message = json!({"type": "drop-claim", "data": data});
     twitch.send(&format!("user-drop-events.{USER}"), message);
-    ui.watching(21).await;
+    let mut messages = Vec::new();
+    let switched = |event: &Event| {
+        match event {
+            Event::Claimed { reward, .. } => panic!("{reward} wasn't claimed"),
+            Event::Log(message) => messages.push(message.clone()),
+            _ => {}
+        }
+        matches!(event, Event::Watching(Some(21))).then_some(())
+    };
+    ui.wait("the next game", switched).await;
+    let about_link = messages.iter().filter(|m| m.contains("Gamma") && m.contains("Reward c1"));
+    assert_eq!(about_link.count(), 1, "{messages:?}");
+    assert!(!messages.iter().any(|m| m.contains("Claimed drop")), "{messages:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

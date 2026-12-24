@@ -1,6 +1,6 @@
 [package]
 name = "twitch-drops-miner"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 edition = "2024"
 description = "Mines Twitch drops without streaming any video"
 license = "MIT"
