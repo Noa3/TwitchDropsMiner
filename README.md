@@ -15,7 +15,7 @@ Earns timed Twitch drops for you, without streaming any video.
 This is an independent continuation of [Twitch Drops Miner by DevilXD](https://github.com/DevilXD/TwitchDropsMiner), rewritten in Rust with a new interface. It's a single file for each system, and doesn't need anything else to be installed.
 
 > [!NOTE]
-> Version 1.0 is a beta. Finding channels, watching them and receiving live updates work with the real Twitch. The login, progress and claiming have only been tested against an imitation of Twitch so far. Please [report](https://github.com/Noa3/TwitchDropsMiner/issues) anything that goes wrong.
+> Version 1.0 is a beta. Mining and claiming have been confirmed with a real account on Linux. The Windows and macOS versions start, but haven't mined any drops with a real account yet. Please [report](https://github.com/Noa3/TwitchDropsMiner/issues) anything that goes wrong.
 
 ## Install
 

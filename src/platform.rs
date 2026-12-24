@@ -137,9 +137,12 @@ impl Tray {
             }
         }));
         let mood = Mood::Starting;
-        let icon = TrayIconBuilder::new()
-            .with_id(APP_NAME)
-            .with_title("Twitch Drops Miner")
+        let mut icon = TrayIconBuilder::new().with_id(APP_NAME);
+        if cfg!(target_os = "linux") {
+            // macOS would show it next to the icon
+            icon = icon.with_title("Twitch Drops Miner");
+        }
+        let icon = icon
             .with_tooltip("Twitch Drops Miner")
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
