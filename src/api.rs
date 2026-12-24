@@ -14,7 +14,7 @@ use tokio::time::{Instant, sleep, sleep_until};
 use crate::events::Events;
 use crate::i18n::tf;
 use crate::storage::{Session, Settings};
-use crate::util::{Backoff, random_string};
+use crate::util::{Backoff, init_tls, random_string};
 
 /// The Android app. Its users don't have to pass the integrity check of the website.
 pub const CLIENT_ID: &str = "kd1unb4b3q4t58fwlpcbzcbnm76a8fp";
@@ -115,6 +115,7 @@ impl Api {
         endpoints: Endpoints,
         events: Events,
     ) -> ApiResult<Self> {
+        init_tls();
         let quality = u64::from(settings.connection_quality.clamp(1, 6));
         let user_agent = USER_AGENTS.choose(&mut rand::rng()).expect("not empty");
         let mut builder = Client::builder()

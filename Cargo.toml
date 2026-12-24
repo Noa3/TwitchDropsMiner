@@ -11,6 +11,7 @@ dirs = "7.0.0"
 futures-util = "0.3.34"
 include_dir = "0.7.4"
 log = "0.4.35"
+open = "5.4.5"
 percent-encoding = "2.3.2"
 rand = "0.10.5"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "http2", "charset", "cookies", "form", "gzip", "json", "system-proxy"] }
@@ -22,3 +23,6 @@ tempfile = "3.27.0"
 thiserror = "2.0.24"
 tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "net", "process", "sync", "time", "io-util"] }
 tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-native-roots"] }
+
+[dev-dependencies]
+axum = { version = "0.8.9", features = ["ws"] }

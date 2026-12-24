@@ -192,6 +192,7 @@ mod tests {
     #[tokio::test]
     #[ignore]
     async fn reads_the_token_from_a_real_browser() {
+        crate::util::init_tls();
         let path = find_browser().expect("no browser found");
         let page = "data:text/html,<title>x</title>#access_token=abc123&scope=";
         let mut browser = Browser::open(&path, page, &["--headless=new"]).await.unwrap();

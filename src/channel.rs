@@ -183,7 +183,10 @@ async fn playlist_url(api: &Api, login: &str) -> ApiResult<String> {
     // the last entry usually has the lowest quality
     let last = playlist.lines().rev().map(str::trim).find(|line| line.starts_with("http"));
     last.map(str::to_owned).ok_or_else(|| {
-        ApiError::Unexpected(format!("invalid playlist {:?}", playlist.chars().take(200).collect::<String>()))
+        ApiError::Unexpected(format!(
+            "invalid playlist {:?}",
+            playlist.chars().take(200).collect::<String>()
+        ))
     })
 }
 
@@ -197,15 +200,15 @@ async fn fetch_segments(api: &Api, playlist_url: &str) -> ApiResult<bool> {
         return Ok(false);
     }
     let playlist = playlist.text();
-    let mut segments = playlist.lines().filter(|line| line.starts_with("http")).peekable();
-    if segments.peek().is_none() {
-        return Ok(false);
-    }
-    for segment in segments {
-        let reply = api.request(Method::HEAD, segment.trim(), HeaderMap::new(), None).await?;
-        if !reply.status.is_success() {
-            return Ok(false);
+    let mut found = false;
+    for line in playlist.lines().map(str::trim) {
+        if line.starts_with("http") {
+            found = true;
+            let reply = api.request(Method::HEAD, line, HeaderMap::new(), None).await?;
+            if !reply.status.is_success() {
+                return Ok(false);
+            }
         }
     }
-    Ok(true)
+    Ok(found)
 }

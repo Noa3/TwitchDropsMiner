@@ -577,11 +577,7 @@ impl Miner {
     }
 
     /// Requests the current state of the streams of all given channels.
-    async fn fetch_streams(
-        &self,
-        channels: &mut [Channel],
-        settings: &Settings,
-    ) -> ApiResult<()> {
+    async fn fetch_streams(&self, channels: &mut [Channel], settings: &Settings) -> ApiResult<()> {
         let operations: Vec<Value> = channels.iter().map(|c| gql::stream_info(&c.login)).collect();
         for (channel, answer) in channels.iter_mut().zip(self.api.gql_all(&operations).await?) {
             match answer {
@@ -626,8 +622,7 @@ impl Miner {
             && stream.game.as_ref().is_some_and(|game| self.wanted.contains(game));
         let now = Utc::now();
         self.campaigns.iter().any(|campaign| {
-            (wanted || campaign.game.is_special())
-                && campaign.can_earn(Some(channel.target()), now)
+            (wanted || campaign.game.is_special()) && campaign.can_earn(Some(channel.target()), now)
         })
     }
 
@@ -682,8 +677,7 @@ impl Miner {
         let Some(stream) = &channel.stream else {
             return;
         };
-        let watched =
-            Watched { login: channel.login.clone(), broadcast_id: stream.broadcast_id };
+        let watched = Watched { login: channel.login.clone(), broadcast_id: stream.broadcast_id };
         let status = tf("status/watching", &[("channel", channel.name())]);
         if self.watching != Some(id) {
             self.events.log(&status);

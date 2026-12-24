@@ -26,6 +26,12 @@ impl Backoff {
     }
 }
 
+/// Selects the implementation used for encrypted connections. Has to run before the first one.
+pub fn init_tls() {
+    // fails if it was selected already, which is fine
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 pub fn random_string(alphabet: &[u8], length: usize) -> String {
     let mut rng = rand::rng();
     (0..length).map(|_| alphabet[rng.random_range(0..alphabet.len())] as char).collect()
