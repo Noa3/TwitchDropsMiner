@@ -76,7 +76,7 @@ fn campaign_card<'a>(app: &'a App, campaign: &'a Campaign) -> Element<'a, Messag
     let mut labels = row![pill(label_of(&format!("gui/inventory/status/{status}")), tone)]
         .spacing(8)
         .align_y(Vertical::Center);
-    labels = if campaign.eligible {
+    labels = if campaign.linked {
         labels.push(pill(label_of("gui/inventory/status/linked"), Tone::Success))
     } else {
         labels.push(pill(label_of("gui/inventory/status/not_linked"), Tone::Danger))
@@ -102,7 +102,7 @@ fn campaign_card<'a>(app: &'a App, campaign: &'a Campaign) -> Element<'a, Messag
     };
 
     let mut actions = row![].spacing(8);
-    if !campaign.eligible && !campaign.link_url.is_empty() {
+    if !campaign.linked && !campaign.link_url.is_empty() {
         let link = secondary_button(Icon::Link, t("gui/inventory/link_account"));
         actions = actions.push(link.on_press(Message::Open(campaign.link_url.clone())));
     }

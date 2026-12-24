@@ -1,9 +1,12 @@
 //! Integration into the desktop: tray icon, notifications, autostart.
 
-use std::fs::{File, TryLockError};
+use std::fs::{self, File, TryLockError};
+use std::io::{self, Read, Write};
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::Path;
 use std::sync::Arc;
-use std::thread::JoinHandle;
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 use tokio::sync::mpsc::UnboundedSender;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
@@ -11,12 +14,13 @@ use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, 
 
 use crate::events::Mood;
 use crate::i18n::t;
+use crate::util::random_string;
 
 const APP_NAME: &str = "TwitchDropsMiner";
 
 /// Makes sure that only one instance uses the files at the same time.
 /// The returned file has to be kept open. Returns nothing if there's another instance.
-pub fn lock(dir: &Path) -> std::io::Result<Option<File>> {
+pub fn lock(dir: &Path) -> io::Result<Option<File>> {
     let file = File::create(dir.join("lock.file"))?;
     match file.try_lock() {
         Ok(()) => Ok(Some(file)),
@@ -25,13 +29,79 @@ pub fn lock(dir: &Path) -> std::io::Result<Option<File>> {
     }
 }
 
+const INSTANCE_FILE: &str = "instance.txt";
+const INSTANCE_TIMEOUT: Duration = Duration::from_secs(3);
+const KEY_LENGTH: usize = 32;
+
+/// Opens the window whenever the application is started again. That's what people try if they
+/// can't find the window, and it works even if the desktop doesn't show any tray icons.
+pub fn answer_other_instances(dir: &Path, actions: UnboundedSender<TrayAction>) -> io::Result<()> {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
+    let key = random_string(b"abcdefghijklmnopqrstuvwxyz0123456789", KEY_LENGTH);
+    fs::write(dir.join(INSTANCE_FILE), format!("{} {key}", listener.local_addr()?.port()))?;
+    thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut received = [0; KEY_LENGTH];
+            let _ = stream.set_read_timeout(Some(INSTANCE_TIMEOUT));
+            if stream.read_exact(&mut received).is_ok() && received == *key.as_bytes() {
+                if actions.send(TrayAction::Show).is_err() {
+                    return;
+                }
+                let _ = stream.write_all(b"ok");
+            }
+        }
+    });
+    Ok(())
+}
+
+/// Asks the instance that's already running to show its window. Returns false if it can't.
+pub fn show_other_instance(dir: &Path) -> bool {
+    let ask = || -> Option<()> {
+        let content = fs::read_to_string(dir.join(INSTANCE_FILE)).ok()?;
+        let (port, key) = content.split_once(' ')?;
+        let address = (Ipv4Addr::LOCALHOST, port.parse().ok()?).into();
+        let mut stream = TcpStream::connect_timeout(&address, INSTANCE_TIMEOUT).ok()?;
+        stream.set_read_timeout(Some(INSTANCE_TIMEOUT)).ok()?;
+        stream.write_all(key.as_bytes()).ok()?;
+        stream.read_exact(&mut [0; 2]).ok()
+    };
+    ask().is_some()
+}
+
+/// On Wayland, an application can neither restore nor raise its own window.
+pub fn can_raise_windows() -> bool {
+    let is_set = |name| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    !cfg!(target_os = "linux") || !(is_set("WAYLAND_DISPLAY") || is_set("WAYLAND_SOCKET"))
+}
+
+/// Tray icons are optional on Linux: GNOME, for example, only shows them with an extension.
+/// Without one, a hidden window couldn't be opened anymore.
+#[cfg(target_os = "linux")]
+pub fn shows_tray_icons() -> bool {
+    let ask = || -> zbus::Result<bool> {
+        let name = "org.kde.StatusNotifierWatcher";
+        let connection = zbus::blocking::Connection::session()?;
+        let watcher =
+            zbus::blocking::Proxy::new(&connection, name, "/StatusNotifierWatcher", name)?;
+        watcher.get_property("IsStatusNotifierHostRegistered")
+    };
+    ask()
+        .inspect_err(|error| log::debug!("The desktop doesn't show tray icons: {error}"))
+        .is_ok_and(|shown| shown)
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn shows_tray_icons() -> bool {
+    true
+}
+
 pub fn notify(title: &str, text: &str) -> JoinHandle<()> {
     let mut notification = notify_rust::Notification::new();
     notification.appname("Twitch Drops Miner").summary(title).body(text);
     #[cfg(target_os = "linux")]
     notification.icon("twitch-drops-miner");
     // showing a notification can take a while on some systems
-    std::thread::spawn(move || {
+    thread::spawn(move || {
         if let Err(error) = notification.show() {
             log::warn!("Failed to show a notification: {error}");
         }
@@ -72,11 +142,11 @@ pub fn set_autostart(enabled: bool, tray: bool) {
     #[cfg(target_os = "linux")]
     if let Some(dir) = dirs::config_dir() {
         // this folder doesn't exist by default on every distribution
-        let _ = std::fs::create_dir_all(dir.join("autostart"));
+        let _ = fs::create_dir_all(dir.join("autostart"));
     }
     #[cfg(target_os = "macos")]
     if let Some(dir) = dirs::home_dir() {
-        let _ = std::fs::create_dir_all(dir.join("Library/LaunchAgents"));
+        let _ = fs::create_dir_all(dir.join("Library/LaunchAgents"));
     }
     let result = if enabled { launch.enable() } else { launch.disable() };
     if let Err(error) = result {
@@ -179,6 +249,24 @@ mod tests {
         assert!(lock(dir.path()).unwrap().is_none());
         drop(first);
         assert!(lock(dir.path()).unwrap().is_some());
+    }
+
+    #[test]
+    fn a_second_start_shows_the_window() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!show_other_instance(dir.path()), "nothing is running");
+        let (sender, mut actions) = tokio::sync::mpsc::unbounded_channel();
+        answer_other_instances(dir.path(), sender).unwrap();
+        assert!(show_other_instance(dir.path()));
+        assert_eq!(actions.try_recv(), Ok(TrayAction::Show));
+
+        // other programs can't trigger it by accident
+        let file = dir.path().join(INSTANCE_FILE);
+        let content = fs::read_to_string(&file).unwrap();
+        let port = content.split_once(' ').unwrap().0;
+        fs::write(&file, format!("{port} {}", "x".repeat(KEY_LENGTH))).unwrap();
+        assert!(!show_other_instance(dir.path()));
+        assert!(actions.try_recv().is_err());
     }
 
     #[test]

@@ -17,6 +17,7 @@ impl std::fmt::Display for ModeOption {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         let key = match self.0 {
             PriorityMode::PriorityOnly => "priority_only",
+            PriorityMode::PriorityEndingSoonest => "priority_ending_soonest",
             PriorityMode::EndingSoonest => "ending_soonest",
             PriorityMode::LowAvailabilityFirst => "low_availability",
         };
@@ -46,6 +47,7 @@ fn general(app: &App) -> Element<'_, Message> {
     let settings = &app.settings;
     let modes = [
         PriorityMode::PriorityOnly,
+        PriorityMode::PriorityEndingSoonest,
         PriorityMode::EndingSoonest,
         PriorityMode::LowAvailabilityFirst,
     ];
@@ -74,6 +76,11 @@ fn general(app: &App) -> Element<'_, Message> {
             settings.autostart_tray,
             Change::AutostartTray,
         ));
+        content = content.push(switch(
+            "gui/settings/general/close_to_tray",
+            settings.close_to_tray,
+            Change::CloseToTray,
+        ));
     }
     let proxy = text_input(&t("gui/settings/general/proxy_hint"), &app.proxy)
         .on_input(Message::Proxy)
@@ -95,6 +102,16 @@ fn general(app: &App) -> Element<'_, Message> {
             settings.tray_notifications,
             Change::Notifications,
         ))
+        .push(switch(
+            "gui/settings/general/campaign_notifications",
+            settings.campaign_notifications,
+            Change::CampaignNotifications,
+        ))
+        .push(switch(
+            "gui/settings/general/check_updates",
+            settings.check_updates,
+            Change::CheckUpdates,
+        ))
         .push(column![text(label_of("gui/settings/general/proxy")).size(14), proxy].spacing(8));
     card(content.spacing(16)).into()
 }
@@ -108,6 +125,7 @@ fn advanced(app: &App) -> Element<'_, Message> {
     let content = column![
         card_title(Icon::Alert, t("gui/settings/advanced/name")),
         label(t("gui/settings/advanced/warning_text"), 13, Tone::Warning),
+        switch("gui/settings/advanced/mine_unlinked", settings.mine_unlinked, Change::MineUnlinked),
         switch(
             "gui/settings/advanced/enable_badges_emotes",
             settings.enable_badges_emotes,

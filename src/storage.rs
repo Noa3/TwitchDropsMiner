@@ -62,7 +62,12 @@ pub struct Settings {
     pub priority_mode: PriorityMode,
     pub proxy: String,
     pub autostart_tray: bool,
+    pub close_to_tray: bool,
     pub tray_notifications: bool,
+    pub campaign_notifications: bool,
+    pub check_updates: bool,
+    /// Mine games on the priority list, no matter if Twitch says that the account is linked.
+    pub mine_unlinked: bool,
     pub enable_badges_emotes: bool,
     pub available_drops_check: bool,
     /// Multiplies all timeouts, from 1 to 6.
@@ -81,7 +86,11 @@ impl Default for Settings {
             priority_mode: PriorityMode::default(),
             proxy: String::new(),
             autostart_tray: false,
+            close_to_tray: false,
             tray_notifications: true,
+            campaign_notifications: true,
+            check_updates: true,
+            mine_unlinked: false,
             enable_badges_emotes: false,
             available_drops_check: false,
             connection_quality: 1,
@@ -156,6 +165,15 @@ impl Settings {
     pub fn save(&self, dir: &Path) -> io::Result<()> {
         write_file(&dir.join("settings.json"), &serde_json::to_vec_pretty(self)?, false)
     }
+}
+
+/// IDs of all campaigns from the last time, to find out which ones are new.
+pub fn load_known_campaigns(dir: &Path) -> Option<BTreeSet<String>> {
+    read_json(&dir.join("campaigns.json"))
+}
+
+pub fn save_known_campaigns(dir: &Path, ids: &BTreeSet<String>) -> io::Result<()> {
+    write_file(&dir.join("campaigns.json"), &serde_json::to_vec(ids)?, false)
 }
 
 /// The login. Whoever has this file, has access to the account.

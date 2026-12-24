@@ -12,9 +12,18 @@ use crate::model::{Campaign, Game, Time};
 pub enum PriorityMode {
     #[default]
     PriorityOnly,
+    /// Only the priority list, but in the order in which the campaigns end.
+    PriorityEndingSoonest,
     EndingSoonest,
     #[serde(rename = "low_availability")]
     LowAvailabilityFirst,
+}
+
+impl PriorityMode {
+    /// Games that aren't on the priority list are ignored.
+    pub fn is_list_only(self) -> bool {
+        matches!(self, Self::PriorityOnly | Self::PriorityEndingSoonest)
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -35,18 +44,22 @@ pub fn wanted_games(campaigns: &[Campaign], rules: Rules, now: Time) -> Vec<Game
     let mut candidates: Vec<&Campaign> = campaigns
         .iter()
         .filter(|c| !rules.exclude.contains(&c.game.name))
-        .filter(|c| rules.mode != PriorityMode::PriorityOnly || rank(c) != usize::MAX)
+        .filter(|c| !rules.mode.is_list_only() || rank(c) != usize::MAX)
         .filter(|c| c.can_earn_before(now + Duration::hours(1), now))
         .collect();
     match rules.mode {
         PriorityMode::PriorityOnly => {}
-        PriorityMode::EndingSoonest => candidates.sort_by_key(|c| c.ends_at),
+        PriorityMode::EndingSoonest | PriorityMode::PriorityEndingSoonest => {
+            candidates.sort_by_key(|c| c.ends_at);
+        }
         PriorityMode::LowAvailabilityFirst => {
             candidates.sort_by(|a, b| a.availability(now).total_cmp(&b.availability(now)));
         }
     }
     // the sort is stable, so games without a priority keep the order from above
-    candidates.sort_by_key(|c| rank(c));
+    if rules.mode != PriorityMode::PriorityEndingSoonest {
+        candidates.sort_by_key(|c| rank(c));
+    }
     if candidates.iter().any(|c| c.can_finish(now)) {
         candidates.retain(|c| c.can_finish(now));
     }
@@ -87,6 +100,17 @@ mod tests {
         assert_eq!(plan(&all, &["C", "A"], &[], PriorityMode::PriorityOnly), ["C", "A"]);
         assert_eq!(plan(&all, &["A"], &[], PriorityMode::EndingSoonest), ["A", "C", "B"]);
         assert!(plan(&all, &[], &[], PriorityMode::PriorityOnly).is_empty());
+    }
+
+    #[test]
+    fn the_priority_list_can_be_sorted_by_time() {
+        let all = [
+            campaign("A", 900, &[("a", 60, 0, "")]),
+            campaign("B", 600, &[("b", 60, 0, "")]),
+            campaign("C", 300, &[("c", 60, 0, "")]),
+        ];
+        let mode = PriorityMode::PriorityEndingSoonest;
+        assert_eq!(plan(&all, &["A", "C"], &[], mode), ["C", "A"]);
     }
 
     #[test]

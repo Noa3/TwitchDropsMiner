@@ -72,8 +72,8 @@ fn login(app: &App) -> Element<'_, Message> {
 
 fn progress(app: &App) -> Element<'_, Message> {
     let Some((campaign, drop)) = app.current_drop() else {
-        let has_games = !app.settings.priority.is_empty()
-            || app.settings.priority_mode != crate::planner::PriorityMode::PriorityOnly;
+        let has_games =
+            !app.settings.priority.is_empty() || !app.settings.priority_mode.is_list_only();
         let hint = if has_games { "gui/progress/nothing_hint" } else { "gui/progress/no_games" };
         let mut content =
             column![empty(Icon::Drops, t("gui/progress/nothing"), t(hint))].spacing(14);

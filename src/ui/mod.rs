@@ -31,8 +31,10 @@ use crate::model::{BOX_ART_SIZE, Campaign, TimedDrop};
 use crate::planner::PriorityMode;
 use crate::platform::{self, Tray, TrayAction};
 use crate::storage::Settings;
+use crate::updates::{self, Release};
 
 const LOG_LINES: usize = 300;
+const FOCUS_DELAY: Duration = Duration::from_millis(250);
 const MIN_SIZE: Size = Size::new(900.0, 600.0);
 const DEFAULT_SIZE: Size = Size::new(1120.0, 760.0);
 const REWARD_SIZE: (u32, u32) = (224, 224);
@@ -89,7 +91,11 @@ pub enum Change {
     DarkMode(bool),
     Autostart(bool),
     AutostartTray(bool),
+    CloseToTray(bool),
     Notifications(bool),
+    CampaignNotifications(bool),
+    CheckUpdates(bool),
+    MineUnlinked(bool),
     PriorityMode(PriorityMode),
     Badges(bool),
     AvailableDrops(bool),
@@ -104,7 +110,14 @@ pub enum Message {
     Second,
     Opened(window::Id),
     Window(window::Id, window::Event),
+    /// Hide the window if there's a tray icon to open it again, or minimize it otherwise.
     Hide,
+    HideOrMinimize {
+        has_tray: bool,
+    },
+    ShowUnlessFocused,
+    /// The window was supposed to stay hidden, but there's no tray icon.
+    TrayMissing,
     Page(Page),
     Open(String),
     OpenFolder,
@@ -122,6 +135,8 @@ pub enum Message {
     RemoveGame(List, String),
     MoveGame(usize, Move),
     Image(String, Option<Picture>),
+    CheckForUpdate,
+    Update(Option<Release>),
 }
 
 pub struct App {
@@ -129,6 +144,7 @@ pub struct App {
     settings: Settings,
     commands: UnboundedSender<Command>,
     window: Option<window::Id>,
+    focused: bool,
     tray: Option<Tray>,
     tray_actions: Option<UnboundedSender<TrayAction>>,
     autostart: bool,
@@ -145,6 +161,9 @@ pub struct App {
     /// IDs of the campaign and the drop that's being earned.
     progress: Option<(String, String)>,
     progress_at: Instant,
+
+    /// A newer version that's available.
+    update: Option<Release>,
 
     loader: Images,
     images: HashMap<String, image::Handle>,
@@ -175,14 +194,22 @@ pub fn run(dir: PathBuf, settings: Settings, start_in_tray: bool) -> iced::Resul
         commands: commands_receiver,
     };
     platform::update_autostart(settings.autostart_tray);
+    if let Err(error) = platform::answer_other_instances(&dir, tray_sender.clone()) {
+        log::warn!("Starting the application again won't show the window: {error}");
+    }
     let mut app = App::new(dir, settings, commands);
     app.tray_actions = Some(tray_sender);
     let tasks = Task::batch([
         Task::future(miner::run(setup)).discard(),
         Task::run(stream(events), Message::Miner),
         Task::run(stream(tray_receiver), Message::Tray),
-        // without a tray, a window is opened as soon as this becomes clear
-        if start_in_tray { Task::none() } else { app.open_window() },
+        Task::done(Message::CheckForUpdate),
+        if start_in_tray {
+            Task::perform(wait_for_tray(), |found| found)
+                .then(|found| if found { Task::none() } else { Task::done(Message::TrayMissing) })
+        } else {
+            app.open_window()
+        },
     ]);
     let start = Mutex::new(Some((app, tasks)));
     iced::daemon(
@@ -206,6 +233,21 @@ pub fn run(dir: PathBuf, settings: Settings, start_in_tray: bool) -> iced::Resul
     .run()
 }
 
+async fn shows_tray_icons() -> bool {
+    tokio::task::spawn_blocking(platform::shows_tray_icons).await.unwrap_or(false)
+}
+
+/// The application may be started before the desktop is ready.
+async fn wait_for_tray() -> bool {
+    for _ in 0..15 {
+        if shows_tray_icons().await {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    }
+    false
+}
+
 fn stream<T: Send + 'static>(
     receiver: UnboundedReceiver<T>,
 ) -> impl iced::futures::Stream<Item = T> {
@@ -217,7 +259,7 @@ fn stream<T: Send + 'static>(
 impl App {
     fn new(dir: PathBuf, settings: Settings, commands: UnboundedSender<Command>) -> Self {
         let mut filters = HashSet::from([Filter::Upcoming]);
-        if settings.priority_mode == PriorityMode::PriorityOnly {
+        if settings.priority_mode.is_list_only() {
             filters.insert(Filter::NotLinked);
         }
         Self {
@@ -228,6 +270,7 @@ impl App {
             settings,
             commands,
             window: None,
+            focused: false,
             tray: None,
             tray_actions: None,
             page: Page::Dashboard,
@@ -241,6 +284,7 @@ impl App {
             watching: None,
             progress: None,
             progress_at: Instant::now(),
+            update: None,
             images: HashMap::new(),
             requested_images: HashSet::new(),
             address: String::new(),
@@ -268,7 +312,8 @@ impl App {
     }
 
     fn has_tray(&self) -> bool {
-        self.tray.is_some()
+        // the screenshots show it as well
+        self.tray.is_some() || cfg!(test)
     }
 
     fn current_drop(&self) -> Option<(&Campaign, &TimedDrop)> {
@@ -283,6 +328,11 @@ impl App {
         (minutes * 60 - passed).max(0)
     }
 
+    /// The game is going to be mined, even though Twitch says that the account isn't linked.
+    fn is_forced(&self, campaign: &Campaign) -> bool {
+        self.settings.mine_unlinked && self.settings.priority.contains(&campaign.game.name)
+    }
+
     fn is_visible(&self, campaign: &Campaign) -> bool {
         let now = Utc::now();
         let shows = |filter: Filter| self.filters.contains(&filter);
@@ -293,11 +343,11 @@ impl App {
             // somebody who's looking for a campaign, wants to find it no matter what
             return matches(game) || matches(&campaign.name);
         }
-        let listed = self.settings.priority_mode != PriorityMode::PriorityOnly
+        let listed = !self.settings.priority_mode.is_list_only()
             || self.settings.priority.is_empty()
             || self.settings.priority.contains(game);
         campaign.required_minutes() > 0
-            && (campaign.eligible || shows(Filter::NotLinked))
+            && (campaign.linked || self.is_forced(campaign) || shows(Filter::NotLinked))
             && (!campaign.upcoming(now) || shows(Filter::Upcoming))
             && (!campaign.expired(now) || shows(Filter::Expired))
             && (!campaign.finished() || shows(Filter::Finished))
@@ -321,7 +371,7 @@ impl App {
                 || self.settings.exclude.contains(name) && list == List::Exclude;
             let lower = name.to_lowercase();
             if !is_listed && lower.contains(&search) {
-                names.insert((!lower.starts_with(&search), !campaign.eligible, name));
+                names.insert((!lower.starts_with(&search), !campaign.linked, name));
             }
         }
         let mut result: Vec<String> = Vec::new();
@@ -354,9 +404,6 @@ impl App {
         if let Some(actions) = self.tray_actions.take() {
             // on macOS, this isn't possible before the application is fully started
             self.tray = Tray::new(actions);
-            if self.tray.is_none() && self.window.is_none() {
-                return Task::batch([self.open_window(), self.update(message)]);
-            }
         }
         match message {
             Message::Miner(event) => return self.handle_event(event),
@@ -365,7 +412,10 @@ impl App {
             Message::Second => {}
             Message::Opened(id) => return window::gain_focus(id),
             Message::Window(id, event) if self.window == Some(id) => match event {
+                window::Event::CloseRequested if self.settings.close_to_tray => return self.hide(),
                 window::Event::CloseRequested => return self.exit(),
+                window::Event::Focused => self.focused = true,
+                window::Event::Unfocused => self.focused = false,
                 window::Event::Resized(size) => {
                     self.settings.window_size = Some((size.width, size.height));
                 }
@@ -375,16 +425,21 @@ impl App {
                 _ => {}
             },
             Message::Window(..) => {}
-            Message::Hide => {
-                if let Some(id) = self.window {
-                    if self.tray.is_none() {
-                        return window::minimize(id, true);
-                    }
-                    self.window = None;
-                    self.save();
-                    return window::close(id);
+            Message::Hide => return self.hide(),
+            Message::HideOrMinimize { has_tray } => {
+                let Some(id) = self.window else { return Task::none() };
+                if !has_tray {
+                    return window::minimize(id, true);
                 }
+                self.window = None;
+                self.save();
+                log::info!("The window was hidden");
+                return window::close(id);
             }
+            Message::ShowUnlessFocused if !self.focused => return self.show_window(),
+            Message::ShowUnlessFocused => {}
+            Message::TrayMissing if self.window.is_none() => return self.show_window(),
+            Message::TrayMissing => {}
             Message::Page(page) => {
                 self.page = page;
                 self.shown_campaigns = drops::PAGE_SIZE;
@@ -465,6 +520,18 @@ impl App {
                     image::Handle::from_rgba(picture.width, picture.height, picture.pixels);
                 self.images.insert(url, handle);
             }
+            Message::CheckForUpdate if self.settings.check_updates => {
+                let check = updates::newer_release(self.loader.client());
+                return Task::perform(check, Message::Update);
+            }
+            Message::CheckForUpdate => {}
+            Message::Update(Some(release)) if self.update.as_ref() != Some(&release) => {
+                let title = tf("gui/update/available", &[("version", &release.version)]);
+                self.add_log(&title);
+                platform::notify(&title, &t("gui/update/hint"));
+                self.update = Some(release);
+            }
+            Message::Update(_) => {}
             // try again the next time it's needed
             Message::Image(url, None) => drop(self.requested_images.remove(&url)),
         }
@@ -492,7 +559,16 @@ impl App {
                     platform::set_autostart(true, value);
                 }
             }
+            Change::CloseToTray(value) => settings.close_to_tray = value,
             Change::Notifications(value) => settings.tray_notifications = value,
+            Change::CampaignNotifications(value) => settings.campaign_notifications = value,
+            Change::CheckUpdates(value) => {
+                settings.check_updates = value;
+                if !value {
+                    self.update = None;
+                }
+            }
+            Change::MineUnlinked(value) => settings.mine_unlinked = value,
             Change::PriorityMode(value) => settings.priority_mode = value,
             Change::Badges(value) => settings.enable_badges_emotes = value,
             Change::AvailableDrops(value) => settings.available_drops_check = value,
@@ -518,13 +594,7 @@ impl App {
 
     fn handle_event(&mut self, event: Event) -> Task<Message> {
         match event {
-            Event::Log(message) => {
-                let time = Local::now().format("%H:%M:%S").to_string();
-                self.log.push_back((time, message.trim().to_owned()));
-                if self.log.len() > LOG_LINES {
-                    self.log.pop_front();
-                }
-            }
+            Event::Log(message) => self.add_log(&message),
             Event::Status(status) => self.status = status,
             Event::Mood(mood) => {
                 self.mood = mood;
@@ -571,8 +641,21 @@ impl App {
                     platform::notify(&title, &format!("{game}\n{reward}"));
                 }
             }
+            Event::NewCampaigns(names) => {
+                if self.settings.campaign_notifications {
+                    platform::notify(&t("gui/tray/new_campaigns"), &names.join("\n"));
+                }
+            }
         }
         Task::none()
+    }
+
+    fn add_log(&mut self, message: &str) {
+        let time = Local::now().format("%H:%M:%S").to_string();
+        self.log.push_back((time, message.trim().to_owned()));
+        if self.log.len() > LOG_LINES {
+            self.log.pop_front();
+        }
     }
 
     fn update_tray(&mut self) {
@@ -642,12 +725,30 @@ impl App {
             ..window::Settings::default()
         });
         self.window = Some(id);
+        self.focused = false;
+        log::info!("The window was opened");
         task.map(Message::Opened)
+    }
+
+    fn hide(&self) -> Task<Message> {
+        if self.tray.is_none() {
+            return Task::done(Message::HideOrMinimize { has_tray: false });
+        }
+        // this can change while running, so check it right before it matters
+        Task::perform(shows_tray_icons(), |has_tray| Message::HideOrMinimize { has_tray })
     }
 
     fn show_window(&mut self) -> Task<Message> {
         match self.window {
-            Some(id) => Task::batch([window::minimize(id, false), window::gain_focus(id)]),
+            Some(id) if platform::can_raise_windows() => {
+                Task::batch([window::minimize(id, false), window::gain_focus(id)])
+            }
+            // it may have been minimized just now, without the application knowing about it yet
+            Some(_) if self.focused => {
+                Task::perform(tokio::time::sleep(FOCUS_DELAY), |()| Message::ShowUnlessFocused)
+            }
+            // only a new window appears in front of the others
+            Some(id) => self.open_window().chain(window::close(id)),
             None => Task::batch([self.open_window(), self.load_images()]),
         }
     }
@@ -660,6 +761,7 @@ impl App {
     fn subscription(&self) -> Subscription<Message> {
         let mut subscriptions =
             vec![window::events().map(|(id, event)| Message::Window(id, event))];
+        subscriptions.push(iced::time::every(updates::INTERVAL).map(|_| Message::CheckForUpdate));
         // no need to do anything while nobody is looking
         if self.window.is_some() && self.progress.is_some() && self.page == Page::Dashboard {
             subscriptions.push(iced::time::every(Duration::from_secs(1)).map(|_| Message::Second));
@@ -724,7 +826,15 @@ impl App {
             column![connection, account].spacing(8).padding(10),
         ]
         .spacing(4);
-        if self.tray.is_some() {
+        if let Some(release) = &self.update {
+            let text = tf("gui/update/available", &[("version", &release.version)]);
+            let button = button(iced::widget::text(text).size(13).font(SEMIBOLD))
+                .padding(Padding::from([9, 10]))
+                .width(Fill);
+            let button = button.style(theme::primary).on_press(Message::Open(release.url.clone()));
+            content = content.push(button);
+        }
+        if self.has_tray() {
             let text = text(t("gui/tray/minimize")).size(13).wrapping(text::Wrapping::None);
             let hide = row![icon(Icon::Tray, 14, Tone::Muted), container(text).clip(true)];
             content = content.push(

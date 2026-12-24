@@ -1,85 +1,70 @@
-<div align="center">
-
-<img src="assets/icon.png" width="96" alt="">
-
 # Twitch Drops Miner
 
-Earns timed Twitch drops for you, without streaming any video.
+Collects Twitch drops for your games in the background, without streaming any video. One file for Windows, macOS and Linux.
 
-[**Download**](https://noa3.github.io/TwitchDropsMiner/) · [All releases](https://github.com/Noa3/TwitchDropsMiner/releases) · [Report a problem](https://github.com/Noa3/TwitchDropsMiner/issues)
+![The main page with the progress of the current drop, a list of channels and a log](docs/images/dashboard.png)
 
-<img src="docs/images/dashboard.png" width="800" alt="The main page, showing the progress of the current drop, a list of channels and a log">
+**[Download](https://noa3.github.io/TwitchDropsMiner/)** · [All versions](https://github.com/Noa3/TwitchDropsMiner/releases) · [Report a problem](https://github.com/Noa3/TwitchDropsMiner/issues)
 
-</div>
+## How to use it
 
-This is an independent continuation of [Twitch Drops Miner by DevilXD](https://github.com/DevilXD/TwitchDropsMiner), rewritten in Rust with a new interface. It's a single file for each system, and doesn't need anything else to be installed.
+1. Download the file for your system and start it.
+2. Log in. This happens on twitch.tv, the application never sees your password.
+3. Link your games on the [Twitch campaigns page](https://www.twitch.tv/drops/campaigns).
+4. Add the games to the priority list in the settings.
 
-> [!NOTE]
-> Version 1.0 is a beta. Mining and claiming have been confirmed with a real account on Linux. The Windows and macOS versions start, but haven't mined any drops with a real account yet. Please [report](https://github.com/Noa3/TwitchDropsMiner/issues) anything that goes wrong.
+The rest is automatic: it finds a channel, switches when the stream ends, and claims your drops.
 
-## Install
+Click *Minimize to Tray* to hide the window. It keeps working, and a click on the tray icon opens the window again. If you can't find the icon, just start the application once more.
+
+> [!IMPORTANT]
+> Don't watch other streams with the same account in the meantime. Twitch only counts one stream at a time.
+
+## Download
 
 | System | File | First start |
 |---|---|---|
-| Windows 10 or newer | `TwitchDropsMiner-windows-x64.exe` | Windows may warn about an unknown publisher: *More info*, then *Run anyway*. |
-| macOS 11 or newer | `TwitchDropsMiner-macos.dmg` | Drag the application into *Applications*. If macOS refuses to open it, go to *System Settings → Privacy & Security* and choose *Open Anyway*. |
-| Linux, x86-64 | `TwitchDropsMiner-linux-x64` | Make it executable: `chmod +x TwitchDropsMiner-linux-x64` |
-| Linux, ARM64 | `TwitchDropsMiner-linux-arm64` | Make it executable: `chmod +x TwitchDropsMiner-linux-arm64` |
+| Windows 10 or newer | `TwitchDropsMiner-windows-x64.exe` | If Windows shows a warning: *More info → Run anyway* |
+| macOS 11 or newer | `TwitchDropsMiner-macos.dmg` | If macOS refuses: *System Settings → Privacy & Security → Open Anyway* |
+| Linux (x86-64) | `TwitchDropsMiner-linux-x64` | `chmod +x TwitchDropsMiner-linux-x64` |
+| Linux (ARM64) | `TwitchDropsMiner-linux-arm64` | `chmod +x TwitchDropsMiner-linux-arm64` |
 
-The warnings appear because the files aren't signed with a paid certificate. You can compare a download with `SHA256SUMS.txt`, or [build it yourself](#build). On Linux, glibc 2.35 or newer is required (Ubuntu 22.04, Debian 12, Fedora 36). With X11 instead of Wayland, it also needs `libxkbcommon-x11`, which most desktops already include.
+The warnings appear because the files aren't signed with a paid certificate.
 
-## Use
+This is a beta. It has claimed real drops on Linux. On Windows and macOS, it starts, but hasn't been tested with a real account yet.
 
-1. Start the application and log in. The login happens on twitch.tv in your browser, the application never sees your password.
-2. Link your Twitch account to your games on the [campaigns page](https://www.twitch.tv/drops/campaigns).
-3. Add these games to the priority list in the settings. The game at the top is mined first.
+## Questions
 
-That's all. It picks a channel, moves on to another one when the stream ends, claims finished drops, and continues with new campaigns as they appear. With a priority mode other than *Priority list only*, it also mines games that aren't on your list.
+**I used the Python version. Do I have to start over?**
+No. Put the new file into the folder of the old version, and it takes over your settings and your login. On macOS, copy `settings.json` and `cookies.jar` to `~/Library/Application Support/TwitchDropsMiner`.
 
-> [!WARNING]
-> Don't watch other streams with the same account in the meantime. Twitch only counts one of them, which stops the progress of the drops.
+**My game is linked, but Twitch says it isn't.**
+Add it to the priority list and turn on *Mine games on the priority list, even if Twitch shows them as not linked* in the advanced settings.
 
-### Coming from the Python version
+**Where are my files?**
+*Help → Open the data folder*. Never share `session.json`, it contains your login.
 
-Put the new file into the folder of the old version. Settings and login are taken over on the first start. On macOS, copy `settings.json` and `cookies.jar` from the old application (*Show Package Contents → Contents/MacOS*) to the folder below instead.
+**Can it run on a server?**
+Yes, with `--headless`. It asks for the login in the terminal, or uses the `session.json` and `settings.json` of another computer. `--data-dir <folder>` selects where the files are.
 
-### Files
+**Is it safe for my account?**
+There's no guarantee. This project isn't affiliated with Twitch, so use it at your own risk.
 
-| System | Folder |
-|---|---|
-| Windows | `%LOCALAPPDATA%\TwitchDropsMiner` |
-| macOS | `~/Library/Application Support/TwitchDropsMiner` |
-| Linux | `~/.local/share/TwitchDropsMiner` |
+## Build it yourself
 
-If `settings.json` already exists next to the executable, that folder is used instead, which makes it portable. `--data-dir` selects any other folder, and `--help` shows all options.
-
-> [!CAUTION]
-> `session.json` contains your login. Anyone who has this file can use your Twitch account, so never share it. *Help → Log out* makes it worthless.
-
-## What it doesn't do
-
-It's made for one person with one account on their own computer. Channel points, several accounts and running without a window on a server aren't supported.
-
-This project isn't affiliated with Twitch. Use it at your own risk.
-
-## Build
-
-You need [Rust](https://rustup.rs/), and a C compiler for one of the libraries.
+You need [Rust](https://rustup.rs/) and a C compiler.
 
 ```sh
 git clone https://github.com/Noa3/TwitchDropsMiner
 cd TwitchDropsMiner
-cargo test
 cargo build --release
 ```
 
-If something stops working, `cargo test -- --ignored --nocapture real_twitch` checks whether Twitch still answers as expected. It doesn't need an account.
-
-Translations are in [`lang`](lang). Texts that are missing in a language are shown in English, so incomplete translations are welcome as well. The last Python version is available at [`3548b67`](https://github.com/Noa3/TwitchDropsMiner/tree/3548b67).
+`cargo test` runs the tests. Translations are in [`lang`](lang), missing texts are shown in English.
 
 ## Credits
 
-[DevilXD](https://github.com/DevilXD) created the original application and figured out how all of this works. If you want to thank somebody, [buy them a coffee](https://www.buymeacoffee.com/DevilXD). The icons in the interface are from [Lucide](https://lucide.dev), and the font is [Inter](https://rsms.me/inter/).
+This is an independent continuation of [Twitch Drops Miner by DevilXD](https://github.com/DevilXD/TwitchDropsMiner), rewritten in Rust. If you want to say thanks, [buy the original author a coffee](https://www.buymeacoffee.com/DevilXD). Icons by [Lucide](https://lucide.dev), font [Inter](https://rsms.me/inter/).
 
 <details>
 <summary>Contributors and translators of the original</summary>
@@ -119,4 +104,4 @@ Translations are in [`lang`](lang). Texts that are missing in a language are sho
 
 </details>
 
-Available under the [MIT License](LICENSE).
+[MIT License](LICENSE)

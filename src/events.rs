@@ -58,6 +58,8 @@ pub enum Event {
     Channels(Vec<ChannelRow>),
     Channel(ChannelRow),
     Watching(Option<u64>),
+    /// Campaigns that weren't there the last time, for games that the user is interested in.
+    NewCampaigns(Vec<String>),
     Claimed {
         game: String,
         reward: String,

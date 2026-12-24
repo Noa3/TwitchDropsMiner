@@ -8,7 +8,9 @@
         "claimed_drop": "Drop abgeholt: {drop}",
         "no_channel": "Keine teilnehmenden Kanäle online. Warten auf Kanäle...",
         "no_campaign": "Keine aktiven Kampagnen verfügbar. Warten auf neue Kampagne...",
-        "no_progress": "Kein Fortschritt bei {channel}, ein anderer Kanal wird versucht..."
+        "no_progress": "Kein Fortschritt bei {channel}, ein anderer Kanal wird versucht...",
+        "new_campaign": "Neue Kampagne: {campaign}",
+        "link_required": "{game} vergibt seine Drops nur mit verknüpftem Konto"
     },
     "login": {
         "unexpected_content": "Unerwarteter Inhaltstyp zurückgegeben, normalerweise aufgrund einer Weiterleitung.\nIst ein Login für den Internetzugang erforderlich?",
@@ -30,7 +32,7 @@
         "captcha": "Der Anmeldeversuch wurde durch CAPTCHA verweigert.\nBitte versuche es in mindestens 12 Stunden erneut.",
         "site_down": "Twitch ist nicht erreichbar. Erneuter Versuch in {seconds} Sekunden...",
         "no_connection": "Keine Verbindung zu Twitch möglich. Erneuter Versuch in {seconds} Sekunden... ({url})",
-        "already_running": "Die Anwendung läuft bereits. Ihr Symbol befindet sich im Infobereich."
+        "already_running": "Die Anwendung läuft bereits."
     },
     "gui": {
         "output": "Protokoll",
@@ -55,9 +57,10 @@
         },
         "tray": {
             "notification_title": "Drop abgeholt",
-            "minimize": "Minimiere ins System Tray",
+            "minimize": "In den Infobereich",
             "show": "Anzeigen",
-            "quit": "Beenden"
+            "quit": "Beenden",
+            "new_campaigns": "Neue Kampagnen"
         },
         "login": {
             "name": "Login",
@@ -156,13 +159,16 @@
             "general": {
                 "name": "Allgemein",
                 "autostart": "Autostart: ",
-                "tray": "Autostart ins System Tray: ",
+                "tray": "Autostart in den Infobereich",
                 "dark_mode": "Dunkler Modus: ",
                 "proxy": "Proxy:",
                 "language": "Sprache",
                 "tray_notifications": "Benachrichtigungen: ",
                 "priority_mode": "Prioritätsmodus: ",
-                "proxy_hint": "http://benutzer:passwort@adresse:port"
+                "proxy_hint": "http://benutzer:passwort@adresse:port",
+                "close_to_tray": "Schließen versteckt das Fenster im Infobereich",
+                "campaign_notifications": "Über neue Kampagnen benachrichtigen",
+                "check_updates": "Nach neuen Versionen suchen"
             },
             "game_name": "Spiel",
             "priority": "Priorität",
@@ -179,12 +185,14 @@
                 "warning_text": "Diese Optionen können zu Problemen führen.\nSchalte sie aus, falls etwas nicht funktioniert.",
                 "enable_badges_emotes": "Abzeichen und Emotes teilweise unterstützen: ",
                 "available_drops_check": "Verfügbare Drops zusätzlich prüfen: ",
-                "connection_quality": "Multiplikator für Zeitlimits"
+                "connection_quality": "Multiplikator für Zeitlimits",
+                "mine_unlinked": "Spiele der Prioritätenliste auch sammeln, wenn Twitch sie als nicht verknüpft anzeigt"
             },
             "priority_modes": {
                 "priority_only": "Nur Prioritätenliste",
                 "ending_soonest": "Bald endende zuerst",
-                "low_availability": "Geringe Verfügbarkeit zuerst"
+                "low_availability": "Geringe Verfügbarkeit zuerst",
+                "priority_ending_soonest": "Prioritätenliste, bald endende zuerst"
             }
         },
         "help": {
@@ -208,6 +216,10 @@
                 "button": "Abmelden",
                 "text": "Von Twitch abmelden und den Zugang dieser Anwendung widerrufen"
             }
+        },
+        "update": {
+            "available": "Version {version} ist verfügbar",
+            "hint": "Öffne die Anwendung, um sie herunterzuladen."
         }
     }
 }

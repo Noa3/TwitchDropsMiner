@@ -57,8 +57,27 @@ pub struct Endpoints {
     pub pubsub: String,
 }
 
+impl Endpoints {
+    #[cfg(debug_assertions)]
+    pub fn test_server(address: &str) -> Self {
+        let http = format!("http://{address}");
+        Self {
+            website: http.clone(),
+            accounts: http.clone(),
+            gql: format!("{http}/gql"),
+            playlists: format!("{http}/hls"),
+            pubsub: format!("ws://{address}/pubsub"),
+        }
+    }
+}
+
 impl Default for Endpoints {
     fn default() -> Self {
+        // a development build can use the imitation of Twitch from the tests
+        #[cfg(debug_assertions)]
+        if let Ok(address) = std::env::var("TDM_TEST_SERVER") {
+            return Self::test_server(&address);
+        }
         Self {
             website: "https://www.twitch.tv".into(),
             accounts: "https://id.twitch.tv".into(),

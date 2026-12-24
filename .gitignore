@@ -2,7 +2,9 @@
 /env
 # files of the application, when it's used as a portable version
 /cache
+/campaigns.json
 /cookies.jar
+/instance.txt
 /lock.file
 /log*.txt
 /session.json

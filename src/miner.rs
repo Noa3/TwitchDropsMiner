@@ -3,8 +3,8 @@
 //! The miner owns its whole state and handles one thing at a time. Only watching the stream and
 //! receiving live updates happen in the background, both of which report back through channels.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::PathBuf;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -23,12 +23,14 @@ use crate::i18n::{t, tf};
 use crate::model::{Campaign, Game, Target, Time, merge_json, parse_time};
 use crate::planner::{Rules, wanted_games};
 use crate::pubsub::{Config, MAX_SOCKETS, PubSub, TOPICS_PER_SOCKET, Update};
-use crate::storage::{Session, Settings};
+use crate::storage::{self, Session, Settings};
 use crate::util::Backoff;
 
 /// Every channel needs two topics, another two are needed for the user.
 const MAX_CHANNELS: usize = (MAX_SOCKETS * TOPICS_PER_SOCKET - 2) / 2;
 const CHANNELS_PER_GAME: u32 = 20;
+/// A notification has room for a couple of lines.
+const NEW_CAMPAIGNS_SHOWN: usize = 4;
 const RELOAD_INTERVAL: chrono::Duration = chrono::Duration::hours(1);
 /// Twitch announces streams before their data becomes available.
 const ONLINE_DELAY: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 120 });
@@ -147,6 +149,7 @@ async fn session(setup: &mut Setup) -> ApiResult<End> {
         events,
         user_id,
         campaigns: Vec::new(),
+        unclaimable: HashSet::new(),
         wanted: Vec::new(),
         channels: Vec::new(),
         watching: None,
@@ -246,6 +249,8 @@ struct Miner {
     pubsub: PubSub,
     user_id: u64,
     campaigns: Vec<Campaign>,
+    /// Campaigns that really need a linked account, because claiming didn't work without.
+    unclaimable: HashSet<String>,
     /// Games to mine, starting with the most important one.
     wanted: Vec<Game>,
     /// Sorted by how much we'd like to watch them.
@@ -310,8 +315,8 @@ impl Miner {
                         {
                             self.reload_at = Utc::now();
                         }
-                        if (&old.priority, &old.exclude, old.priority_mode)
-                            != (&new.priority, &new.exclude, new.priority_mode)
+                        if (&old.priority, &old.exclude, old.priority_mode, old.mine_unlinked)
+                            != (&new.priority, &new.exclude, new.priority_mode, new.mine_unlinked)
                         {
                             self.replan_at = Some(Instant::now() + SETTINGS_DELAY);
                         }
@@ -325,18 +330,19 @@ impl Miner {
                     }
                     self.progress_check_at = Some(Instant::now() + PROGRESS_DELAY);
                 }
-                _ = tick.tick() => self.tick(&setup.settings).await?,
+                _ = tick.tick() => self.tick(&setup.settings, &setup.dir).await?,
             }
         }
     }
 
     /// Handles everything that's due by now.
-    async fn tick(&mut self, settings: &Settings) -> ApiResult<()> {
+    async fn tick(&mut self, settings: &Settings, dir: &Path) -> ApiResult<()> {
         let (now, instant) = (Utc::now(), Instant::now());
         self.pubsub.report();
         let triggered = self.triggers.first().is_some_and(|trigger| *trigger <= now);
         if self.reload_at <= now {
             self.reload(settings).await?;
+            self.find_new_campaigns(settings, dir);
             self.replan(settings).await?;
         } else if triggered || self.replan_at.is_some_and(|at| at <= instant) {
             self.replan(settings).await?;
@@ -409,17 +415,56 @@ impl Miner {
             .collect();
         self.campaigns.sort_by_key(|c| {
             let date = if c.upcoming(now) { c.starts_at } else { c.ends_at };
-            (!c.eligible, date, !c.active(now))
+            (!c.linked, date, !c.active(now))
         });
         self.reload_at = now + RELOAD_INTERVAL;
         self.events.send(Event::Inventory(self.campaigns.clone()));
         Ok(())
     }
 
+    fn find_new_campaigns(&self, settings: &Settings, dir: &Path) {
+        let ids: BTreeSet<String> = self.campaigns.iter().map(|c| c.id.clone()).collect();
+        let known = storage::load_known_campaigns(dir);
+        if known.as_ref() != Some(&ids) {
+            save(storage::save_known_campaigns(dir, &ids));
+        }
+        // everything is new at the very first start
+        let Some(known) = known else { return };
+        let is_interesting = |campaign: &&Campaign| {
+            let game = &campaign.game.name;
+            !known.contains(&campaign.id)
+                && !campaign.finished()
+                && !settings.exclude.contains(game)
+                && (settings.priority.contains(game)
+                    || campaign.linked && !settings.priority_mode.is_list_only())
+        };
+        let new = self.campaigns.iter().filter(is_interesting);
+        let mut names: Vec<String> =
+            new.map(|campaign| format!("{}: {}", campaign.game.name, campaign.name)).collect();
+        if names.is_empty() {
+            return;
+        }
+        for name in &names {
+            self.events.log(tf("status/new_campaign", &[("campaign", name)]));
+        }
+        if names.len() > NEW_CAMPAIGNS_SHOWN {
+            let more = (names.len() - NEW_CAMPAIGNS_SHOWN).to_string();
+            names.truncate(NEW_CAMPAIGNS_SHOWN);
+            names.push(tf("gui/inventory/and_more", &[("amount", &more)]));
+        }
+        self.events.send(Event::NewCampaigns(names));
+    }
+
     /// Decides what to mine, and collects the channels for it.
     async fn replan(&mut self, settings: &Settings) -> ApiResult<()> {
         self.replan_at = None;
         self.events.send(Event::Mood(Mood::Working));
+        for campaign in &mut self.campaigns {
+            let allowed = settings.mine_unlinked
+                && settings.priority.contains(&campaign.game.name)
+                && !self.unclaimable.contains(&campaign.id);
+            campaign.allow_unlinked(allowed);
+        }
         self.claim_all().await?;
         let now = Utc::now();
         let rules = Rules {
@@ -483,6 +528,14 @@ impl Miner {
         let accepted = ["ELIGIBLE_FOR_ALL", "DROP_INSTANCE_ALREADY_CLAIMED"];
         if !status.as_deref().is_some_and(|status| accepted.contains(&status)) {
             log::error!("Claiming the drop {drop_id} has potentially failed: {status:?}");
+            let campaign = &mut self.campaigns[index];
+            if !campaign.linked && campaign.eligible {
+                // don't waste any more time, other games may be waiting
+                self.unclaimable.insert(campaign.id.clone());
+                campaign.allow_unlinked(false);
+                let text = tf("status/link_required", &[("game", &campaign.game.name)]);
+                self.events.log(text);
+            }
             return Ok(false);
         }
         let campaign = &mut self.campaigns[index];

@@ -42,6 +42,11 @@ impl Images {
         }
     }
 
+    /// Uses the proxy from the settings.
+    pub fn client(&self) -> reqwest::Client {
+        self.client.clone()
+    }
+
     /// Returns nothing if the image isn't available right now.
     pub async fn load(self, url: String, max_size: (u32, u32)) -> Option<Picture> {
         let mut hasher = DefaultHasher::new();

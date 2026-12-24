@@ -1,22 +1,23 @@
-This is the first release of the continuation of Twitch Drops Miner by DevilXD. It has been rewritten in Rust, has a new interface, and is a single file for each system.
+This version fixes minimizing on Linux, and adds the most requested features from the original project.
 
-**It's a beta.** It mined and claimed its first drop with a real account on Linux, but there's no experience with longer use and other systems yet. If you rely on your drops, keep the Python version around and please [report](https://github.com/Noa3/TwitchDropsMiner/issues) what goes wrong.
+## Fixed
 
-## What you get
+- **A minimized window didn't open again** when clicking on the tray icon. This affected Linux with Wayland.
+- On desktops without tray icons, such as GNOME without an extension, a hidden window couldn't be opened anymore. It's minimized instead now.
+- Starting the application a second time only showed a message. Now it opens the window that's already there.
 
-- One file per system that doesn't need anything else to be installed.
-- A new interface with a dark and a light design. Changes in the settings are applied immediately, there's no need to reload anymore.
-- Search and filters for campaigns, and buttons to link an account or prioritize a game right where you see it.
+## New
 
-## Fixed, compared to the Python version
+- **Games that Twitch wrongly shows as not linked** can be mined, if they're on your priority list. Turn it on in the advanced settings. If a game really needs the link, its campaign is skipped after the first failed claim. (DevilXD/TwitchDropsMiner#814)
+- **Notifications about new campaigns** for your games. (DevilXD/TwitchDropsMiner#767)
+- **New priority mode:** only the games on your list, but the campaign that ends first comes first. (DevilXD/TwitchDropsMiner#813)
+- **Runs without a window** with `--headless`, for example on a server. (DevilXD/TwitchDropsMiner#17)
+- **Tells you about new versions.** Nothing is downloaded or installed on its own. (DevilXD/TwitchDropsMiner#127)
+- Closing the window can hide it in the tray instead of quitting. This is off by default.
 
-- A long list of campaigns crashed the application on Linux (`BadAlloc`, DevilXD/TwitchDropsMiner#1237, DevilXD/TwitchDropsMiner#1241).
-- Login didn't work if no supported browser was found. Any browser can be used now (DevilXD/TwitchDropsMiner#1221).
-- Damaged settings prevented the start. Everything that's still readable is kept now (DevilXD/TwitchDropsMiner#1042).
-- Autostart stopped working after moving the application to a different folder. The entry is updated at the next start now.
-- Campaigns that can't be finished in time took precedence over others that can.
+## Update
 
-## Install
+Replace the old file with the new one. Your settings and your login stay.
 
 | System | File |
 |---|---|
@@ -25,18 +26,17 @@ This is the first release of the continuation of Twitch Drops Miner by DevilXD. 
 | Linux x86-64, glibc 2.35 or newer | `TwitchDropsMiner-linux-x64` |
 | Linux ARM64, glibc 2.35 or newer | `TwitchDropsMiner-linux-arm64` |
 
-The files aren't signed with a paid certificate, so Windows and macOS show a warning at the first start. [How to start it anyway](https://github.com/Noa3/TwitchDropsMiner/blob/v1.0.0-beta.1/README.md#install)
-
-To keep your settings and your login, put the file into the folder of the Python version. [macOS works differently](https://github.com/Noa3/TwitchDropsMiner/blob/v1.0.0-beta.1/README.md#coming-from-the-python-version).
+Windows and macOS show a warning at the first start, because the files aren't signed with a paid certificate. [How to start it anyway](https://github.com/Noa3/TwitchDropsMiner/blob/v1.0.0-beta.2/README.md#download)
 
 ## What was checked
 
-- Automated tests on Windows, macOS and Linux. They cover a whole run from login to claimed drops, against an imitation of Twitch.
-- About 25 minutes with a real account on Linux: settings and login were taken over from the Python version, 173 campaigns were loaded, and a drop was mined and claimed.
-- Every file was started once on its system, up to the point where the login is required.
+- Minimizing, hiding, opening and starting twice in a KDE session, on Wayland and on X11. While hidden, it kept mining and claimed a drop from an imitation of Twitch.
+- Hiding the window and opening it again on Windows.
+- Automated tests on Windows, macOS and Linux, and one start of every file on its system.
 
 ## What this release doesn't claim
 
-- The new login window hasn't been confirmed with a real account yet, only the login that was taken over from the Python version.
-- Windows and macOS haven't mined any drops with a real account yet.
-- Texts that are new in this version are only available in English and German. Other languages show them in English.
+- The new features haven't been used with a real account yet. Version 1.0.0-beta.1 mined and claimed a real drop on Linux.
+- The login window hasn't been confirmed with a real account.
+- Windows and macOS haven't mined any drops with a real account.
+- New texts are only available in English and German.

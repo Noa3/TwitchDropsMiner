@@ -20,7 +20,7 @@ use crate::api::{CLIENT_ID, Endpoints};
 use crate::events::{Command, Event, Events, Login};
 use crate::miner::{Setup, run};
 use crate::model::Campaign;
-use crate::storage::{Session, Settings};
+use crate::storage::{self, Session, Settings};
 
 const USER: u64 = 7;
 
@@ -33,6 +33,11 @@ struct Twitch {
     log: Mutex<Vec<String>>,
     topics: Mutex<BTreeSet<String>>,
     push: broadcast::Sender<String>,
+}
+
+fn message(topic: &str, content: Value) -> String {
+    let data = json!({"topic": topic, "message": content.to_string()});
+    json!({"type": "MESSAGE", "data": data}).to_string()
 }
 
 impl Twitch {
@@ -62,14 +67,7 @@ impl Twitch {
     }
 
     fn endpoints(&self) -> Endpoints {
-        let http = format!("http://{}", self.address);
-        Endpoints {
-            website: http.clone(),
-            accounts: http.clone(),
-            gql: format!("{http}/gql"),
-            playlists: format!("{http}/hls"),
-            pubsub: format!("ws://{}/pubsub", self.address),
-        }
+        Endpoints::test_server(&self.address)
     }
 
     fn note(&self, entry: impl Into<String>) {
@@ -80,9 +78,8 @@ impl Twitch {
         self.log.lock().unwrap().iter().filter(|e| *e == entry).count()
     }
 
-    fn send(&self, topic: &str, message: Value) {
-        let data = json!({"topic": topic, "message": message.to_string()});
-        self.push.send(json!({"type": "MESSAGE", "data": data}).to_string()).unwrap();
+    fn send(&self, topic: &str, content: Value) {
+        self.push.send(message(topic, content)).unwrap();
     }
 
     fn is_authorized(&self, headers: &axum::http::HeaderMap) -> bool {
@@ -181,6 +178,13 @@ impl Twitch {
                 json!({"user": self.stream(login.trim_start_matches("channel").parse().unwrap())})
             }
             "DirectoryPage_Game" => {
+                if variables["slug"] == "gamma" {
+                    let gamma = json!({"node": {
+                        "id": "310", "game": Self::game(300, "Gamma"), "viewersCount": 9,
+                        "broadcaster": {"id": "31", "login": "channel31", "displayName": "Channel31"},
+                    }});
+                    return json!({"data": {"game": {"streams": {"edges": [gamma]}}}});
+                }
                 assert_eq!(variables["slug"], "alpha");
                 let online = self.online.lock().unwrap().clone();
                 let streams: Vec<Value> = [12, 11]
@@ -205,6 +209,9 @@ impl Twitch {
             }
             "DropsPage_ClaimDropRewards" => {
                 let id = variables["input"]["dropInstanceID"].as_str().unwrap();
+                if id == "claim-c1" {
+                    return json!({"data": {"claimDropRewards": {"status": "NOT_LINKED"}}});
+                }
                 self.claimed.lock().unwrap().insert(id.trim_start_matches("claim-").to_owned());
                 json!({"claimDropRewards": {"status": "ELIGIBLE_FOR_ALL"}})
             }
@@ -458,4 +465,74 @@ async fn waits_when_there_is_nothing_to_mine() {
         |event: &Event| matches!(event, Event::Mood(crate::events::Mood::Idle)).then_some(());
     ui.wait("the idle state", idle).await;
     assert_eq!(twitch.count("watched"), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn unlinked_games_are_mined_on_request() {
+    let twitch = Twitch::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    let session = Session { access_token: Some("token1".into()), device_id: Some("d".into()) };
+    session.save(dir.path()).unwrap();
+    let settings =
+        Settings { priority: vec!["Gamma".into(), "Beta".into()], ..Settings::default() };
+    let mut ui = start(&twitch, dir.path(), settings.clone());
+    ui.watching(21).await;
+    let settings = Settings { mine_unlinked: true, ..settings };
+    ui.commands.send(Command::Settings(Box::new(settings))).unwrap();
+    ui.watching(31).await;
+
+    // if it turns out that the link is necessary, the time is used for something else
+    let data = json!({"drop_id": "c1", "drop_instance_id": "claim-c1"});
+    let message = json!({"type": "drop-claim", "data": data});
+    twitch.send(&format!("user-drop-events.{USER}"), message);
+    ui.watching(21).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn new_campaigns_are_announced_once() {
+    let twitch = Twitch::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    let session = Session { access_token: Some("token1".into()), device_id: Some("d".into()) };
+    session.save(dir.path()).unwrap();
+    storage::save_known_campaigns(dir.path(), &["alpha".to_owned()].into()).unwrap();
+    let settings = Settings { priority: vec!["Beta".into()], ..Settings::default() };
+    let mut ui = start(&twitch, dir.path(), settings);
+    let announced = |event: &Event| match event {
+        Event::NewCampaigns(names) => Some(names.clone()),
+        _ => None,
+    };
+    // Gamma is new as well, but not on the priority list
+    assert_eq!(ui.wait("the announcement", announced).await, ["Beta: Campaign beta"]);
+    ui.watching(21).await;
+    ui.commands.send(Command::Reload).unwrap();
+    let mut again = false;
+    let reloaded = |event: &Event| {
+        again |= matches!(event, Event::NewCampaigns(_));
+        matches!(event, Event::Watching(Some(21))).then_some(())
+    };
+    ui.wait("the reload", reloaded).await;
+    assert!(!again);
+}
+
+/// Lets a development build run without the real Twitch. The address is written into a file:
+/// TDM_SERVER_FILE=file cargo test -- --ignored imitation
+/// TDM_TEST_SERVER=address cargo run -- --data-dir folder
+#[tokio::test(flavor = "multi_thread")]
+#[ignore]
+async fn imitation_of_twitch() {
+    let file = std::env::var("TDM_SERVER_FILE").expect("file is required");
+    let twitch = Twitch::start().await;
+    std::fs::write(file, &twitch.address).unwrap();
+    let topic = format!("user-drop-events.{USER}");
+    while !twitch.topics.lock().unwrap().contains(&topic) {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    for minutes in 11..=30 {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let data = json!({"drop_id": "a1", "current_progress_min": minutes});
+        let _ = twitch.push.send(message(&topic, json!({"type": "drop-progress", "data": data})));
+    }
+    let data = json!({"drop_id": "a1", "drop_instance_id": "claim-a1"});
+    let _ = twitch.push.send(message(&topic, json!({"type": "drop-claim", "data": data})));
+    tokio::time::sleep(Duration::from_secs(60)).await;
 }

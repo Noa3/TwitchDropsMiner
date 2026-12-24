@@ -240,8 +240,11 @@ pub struct Campaign {
     pub image_url: String,
     pub starts_at: Time,
     pub ends_at: Time,
+    /// Twitch says that the account is linked to the game, or that's not necessary.
+    pub linked: bool,
     /// The account is able to earn drops from this campaign.
     pub eligible: bool,
+    badge_or_emote: bool,
     pub allowed_channels: Vec<AclChannel>,
     pub drops: Vec<TimedDrop>,
     valid: bool,
@@ -279,6 +282,12 @@ impl Campaign {
             Vec::new()
         };
         let badge_or_emote = drops.iter().flat_map(|d| &d.benefits).any(|b| b.badge_or_emote);
+        // campaigns with badges and emotes never have an account to link
+        let linked = if badge_or_emote {
+            badges_enabled
+        } else {
+            data["self"]["isAccountConnected"].as_bool().unwrap_or(false)
+        };
         Ok(Self {
             id: text(data, "id")?.to_owned(),
             game: Game::from_json(&data["game"]).context("campaign without a game")?,
@@ -286,17 +295,19 @@ impl Campaign {
             image_url: box_art_url(data["game"]["boxArtURL"].as_str().unwrap_or_default()),
             starts_at: time(data, "startAt")?,
             ends_at: time(data, "endAt")?,
-            // campaigns with badges and emotes never have an account to link
-            eligible: if badge_or_emote {
-                badges_enabled
-            } else {
-                data["self"]["isAccountConnected"].as_bool().unwrap_or(false)
-            },
+            linked,
+            eligible: linked,
+            badge_or_emote,
             valid: data["status"].as_str() != Some("EXPIRED"),
             allowed_channels,
             drops,
             name,
         })
+    }
+
+    /// Some games never show up as linked on Twitch, but still hand out their drops.
+    pub fn allow_unlinked(&mut self, allowed: bool) {
+        self.eligible = self.linked || (allowed && !self.badge_or_emote);
     }
 
     pub fn active(&self, now: Time) -> bool {

@@ -66,3 +66,11 @@ async fn real_twitch() {
     let update = timeout(Duration::from_secs(90), received.recv()).await.expect("no update");
     println!("live update: {:?}", update.expect("connected"));
 }
+
+#[tokio::test]
+#[ignore]
+async fn real_releases() {
+    crate::util::init_tls();
+    let newest = crate::updates::newest_release(reqwest::Client::new()).await.expect("releases");
+    println!("newest release: {newest:?}");
+}

@@ -80,25 +80,25 @@ footer p { max-width: 75ch; }
       <li data-system="windows">
         <div>Windows<small>10 or newer</small></div>
         <p>If Windows warns about an unknown publisher, choose <em>More info</em> and <em>Run anyway</em>.</p>
-        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.1/TwitchDropsMiner-windows-x64.exe">Get .exe</a>
+        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.2/TwitchDropsMiner-windows-x64.exe">Get .exe</a>
       </li>
       <li data-system="mac">
         <div>macOS<small>11 or newer, Apple and Intel</small></div>
         <p>If macOS refuses to open it, go to <em>Privacy &amp; Security</em> in the system settings and choose <em>Open Anyway</em>.</p>
-        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.1/TwitchDropsMiner-macos.dmg">Get .dmg</a>
+        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.2/TwitchDropsMiner-macos.dmg">Get .dmg</a>
       </li>
       <li data-system="linux">
         <div>Linux<small>x86-64, glibc 2.35</small></div>
         <p>Make it executable first: <code>chmod +x TwitchDropsMiner-linux-x64</code></p>
-        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.1/TwitchDropsMiner-linux-x64">Get x86-64</a>
+        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.2/TwitchDropsMiner-linux-x64">Get x86-64</a>
       </li>
       <li data-system="arm">
         <div>Linux<small>ARM64, glibc 2.35</small></div>
         <p>Make it executable first: <code>chmod +x TwitchDropsMiner-linux-arm64</code></p>
-        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.1/TwitchDropsMiner-linux-arm64">Get ARM64</a>
+        <a class="get" href="https://github.com/Noa3/TwitchDropsMiner/releases/download/v1.0.0-beta.2/TwitchDropsMiner-linux-arm64">Get ARM64</a>
       </li>
     </ul>
-    <p class="meta"><span id="version">Version 1.0.0-beta.1</span>. One file, nothing to install. This is a beta: please <a href="https://github.com/Noa3/TwitchDropsMiner/issues">report</a> what goes wrong. <a href="https://github.com/Noa3/TwitchDropsMiner/releases">All releases and checksums</a></p>
+    <p class="meta"><span id="version">Version 1.0.0-beta.2</span>. One file, nothing to install. This is a beta: please <a href="https://github.com/Noa3/TwitchDropsMiner/issues">report</a> what goes wrong. <a href="https://github.com/Noa3/TwitchDropsMiner/releases">All releases and checksums</a></p>
   </section>
 
   <section class="split">
@@ -109,7 +109,7 @@ footer p { max-width: 75ch; }
         <li>Link your Twitch account to your games on the <a href="https://www.twitch.tv/drops/campaigns">campaigns page</a>.</li>
         <li>Put the games in order. The one at the top comes first.</li>
       </ol>
-      <p>It finds a channel, switches when the stream ends, claims finished drops and starts again when there's a new campaign.</p>
+      <p>It finds a channel, switches when the stream ends, claims finished drops and tells you about new campaigns. Hide it in the tray, and it keeps working.</p>
     </div>
     <picture>
       <source srcset="images/settings-light.png" media="(prefers-color-scheme: light)">
@@ -134,7 +134,11 @@ footer p { max-width: 75ch; }
       <dt>Can I watch streams in the meantime?</dt>
       <dd>Not with the same account. Twitch only counts one stream at a time, which stops the progress of the drops.</dd>
       <dt>I used the Python version by DevilXD. Do I have to start over?</dt>
-      <dd>No. Put the new file into the folder of the old version, and it takes over your settings and your login. On macOS, <a href="https://github.com/Noa3/TwitchDropsMiner#coming-from-the-python-version">copy two files</a> instead.</dd>
+      <dd>No. Put the new file into the folder of the old version, and it takes over your settings and your login. On macOS, <a href="https://github.com/Noa3/TwitchDropsMiner#questions">copy two files</a> instead.</dd>
+      <dt>My game is linked, but Twitch says it isn't. What can I do?</dt>
+      <dd>Some games never show up as linked, but still hand out their drops. Add the game to the priority list, and allow games that aren't linked in the advanced settings.</dd>
+      <dt>Can it run on a server?</dt>
+      <dd>Yes. Start it with <code>--headless</code>, and it works without any window.</dd>
       <dt>Where is my login stored?</dt>
       <dd>Only on your computer, in a file called <code>session.json</code>. Never share it. <em>Help → Log out</em> makes it worthless.</dd>
       <dt>Is it safe for my account?</dt>

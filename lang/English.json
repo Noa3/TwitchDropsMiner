@@ -8,7 +8,9 @@
         "claimed_drop": "Claimed drop: {drop}",
         "no_channel": "No available channels to watch. Waiting for an ONLINE channel...",
         "no_campaign": "No active campaigns to mine drops for. Waiting for an active campaign...",
-        "no_progress": "There's no progress on {channel}, trying a different channel..."
+        "no_progress": "There's no progress on {channel}, trying a different channel...",
+        "new_campaign": "New campaign: {campaign}",
+        "link_required": "{game} doesn't hand out its drops without a linked account"
     },
     "login": {
         "unexpected_content": "Unexpected content type returned, usually due to being redirected. Do you need to login for internet access?",
@@ -30,7 +32,7 @@
         "captcha": "Your login attempt was denied by CAPTCHA.\nPlease try again in 12+ hours.",
         "site_down": "Twitch is down, retrying in {seconds} seconds...",
         "no_connection": "Cannot connect to Twitch, retrying in {seconds} seconds... ({url})",
-        "already_running": "The application is already running. Its icon is in the system tray."
+        "already_running": "The application is already running."
     },
     "gui": {
         "output": "Output",
@@ -57,7 +59,8 @@
             "notification_title": "Mined Drop",
             "minimize": "Minimize to Tray",
             "show": "Show",
-            "quit": "Quit"
+            "quit": "Quit",
+            "new_campaigns": "New campaigns"
         },
         "login": {
             "name": "Login Form",
@@ -163,7 +166,10 @@
                 "priority_mode": "Priority mode: ",
                 "proxy": "Proxy:",
                 "language": "Language",
-                "proxy_hint": "http://username:password@address:port"
+                "proxy_hint": "http://username:password@address:port",
+                "close_to_tray": "Closing the window hides it in the tray",
+                "campaign_notifications": "Notify about new campaigns",
+                "check_updates": "Look for new versions"
             },
             "advanced": {
                 "name": "Advanced",
@@ -171,12 +177,14 @@
                 "warning_text": "These options can cause problems.\nIf something doesn't work, make sure that they're disabled.",
                 "enable_badges_emotes": "Enable partial support for badges and emotes: ",
                 "available_drops_check": "Enable extra available drops check: ",
-                "connection_quality": "Connection timeout multiplier"
+                "connection_quality": "Connection timeout multiplier",
+                "mine_unlinked": "Mine games on the priority list, even if Twitch shows them as not linked"
             },
             "priority_modes": {
                 "priority_only": "Priority list only",
                 "ending_soonest": "Ending soonest",
-                "low_availability": "Low availability first"
+                "low_availability": "Low availability first",
+                "priority_ending_soonest": "Priority list, ending soonest"
             },
             "game_name": "Game name",
             "priority": "Priority",
@@ -209,6 +217,10 @@
             "report": "Report a problem",
             "files": "Open the data folder",
             "support": "Support the original author"
+        },
+        "update": {
+            "available": "Version {version} is available",
+            "hint": "Open the application to download it."
         }
     }
 }
